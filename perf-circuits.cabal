@@ -1,0 +1,164 @@
+cabal-version: 3.0
+name: perf-circuits
+version: 0.1.0.0
+license: BSD-3-Clause
+copyright: Tony Day (c) 2026
+category: performance
+author: Tony Day
+maintainer: tonyday567@gmail.com
+synopsis: Stopwatch-driven performance exploration for circuits engineering patterns
+description:
+  Stopwatch and allocation benchmarks covering the engineering patterns
+  developed in circuits: lazy knots, irrefutable tuple patterns, Hyper
+  conversion, delimited continuations, Mealy state threading, and ambient
+  state wiring. Historical app files live in examples/ as markdown cards.
+build-type: Simple
+
+source-repository head
+  type: git
+  location: https://github.com/tonyday567/perf-circuits
+
+common ghc-options-stanza
+  ghc-options:
+    -Wall
+    -Wcompat
+    -Widentities
+    -Wincomplete-record-updates
+    -Wincomplete-uni-patterns
+    -Wpartial-fields
+    -Wredundant-constraints
+
+common ghc2021-stanza
+  default-language: GHC2021
+
+executable lazy-knot-bench
+  import: ghc-options-stanza
+  import: ghc2021-stanza
+  main-is: LazyKnotBench.hs
+  hs-source-dirs: app
+  other-modules: PerfCircuits.Helpers
+  ghc-options: -O2 -rtsopts -with-rtsopts=-T
+  build-depends:
+    base >=4.18 && <5,
+    circuits >=0.2 && <0.3,
+    circuits-meter >=0.1 && <0.2,
+    containers >=0.6 && <0.9,
+    deepseq >=1.5 && <1.6,
+
+executable pattern-bench
+  import: ghc-options-stanza
+  import: ghc2021-stanza
+  main-is: PatternBench.hs
+  hs-source-dirs: app
+  ghc-options: -O2 -rtsopts
+  build-depends:
+    base >=4.18 && <5,
+    circuits-meter >=0.1 && <0.2,
+    deepseq >=1.5 && <1.6,
+
+executable hyper-bench
+  import: ghc-options-stanza
+  import: ghc2021-stanza
+  main-is: HyperBench.hs
+  hs-source-dirs: app
+  other-modules: PerfCircuits.Helpers
+  ghc-options: -O2 -rtsopts -with-rtsopts=-T
+  build-depends:
+    base >=4.18 && <5,
+    circuits >=0.2 && <0.3,
+    circuits-meter >=0.1 && <0.2,
+    containers >=0.6 && <0.9,
+    deepseq >=1.5 && <1.6,
+
+executable delim-bench
+  import: ghc-options-stanza
+  import: ghc2021-stanza
+  main-is: DelimBench.hs
+  hs-source-dirs: app
+  other-modules: PerfCircuits.Helpers
+  ghc-options: -O2 -rtsopts -with-rtsopts=-T
+  build-depends:
+    base >=4.18 && <5,
+    circuits >=0.2 && <0.3,
+    circuits-meter >=0.1 && <0.2,
+    containers >=0.6 && <0.9,
+    deepseq >=1.5 && <1.6,
+
+executable mealy-bench
+  import: ghc-options-stanza
+  import: ghc2021-stanza
+  main-is: MealyBench.hs
+  hs-source-dirs: app
+  other-modules: PerfCircuits.Helpers
+  ghc-options: -O2 -rtsopts -with-rtsopts=-T
+  build-depends:
+    base >=4.18 && <5,
+    circuits >=0.2 && <0.3,
+    circuits-meter >=0.1 && <0.2,
+    containers >=0.6 && <0.9,
+    deepseq >=1.5 && <1.6,
+
+executable ambient-bench
+  import: ghc-options-stanza
+  import: ghc2021-stanza
+  main-is: AmbientBench.hs
+  hs-source-dirs: app
+  ghc-options: -O2 -rtsopts
+  build-depends:
+    base >=4.18 && <5,
+    circuits >=0.2 && <0.3,
+    circuits-meter >=0.1 && <0.2,
+    deepseq >=1.5 && <1.6,
+
+executable free-vs-hyper
+  import: ghc-options-stanza
+  import: ghc2021-stanza
+  main-is: FreeVsHyper.hs
+  hs-source-dirs: app
+  other-modules: PerfCircuits.Helpers
+  ghc-options: -O2 -rtsopts -with-rtsopts=-T
+  build-depends:
+    base >=4.18 && <5,
+    circuits >=0.2 && <0.3,
+    circuits-meter >=0.1 && <0.2,
+    containers >=0.6 && <0.9,
+    deepseq >=1.5 && <1.6,
+
+executable delim-stack
+  import: ghc-options-stanza
+  import: ghc2021-stanza
+  main-is: DelimStack.hs
+  hs-source-dirs: app
+  ghc-options: -O2 -rtsopts
+  build-depends:
+    base >=4.18 && <5,
+    circuits >=0.2 && <0.3,
+    deepseq >=1.5 && <1.6,
+
+executable delim-chart
+  import: ghc-options-stanza
+  import: ghc2021-stanza
+  main-is: DelimChart.hs
+  hs-source-dirs: app
+  other-modules: PerfCircuits.Helpers
+  ghc-options: -O2 -rtsopts -with-rtsopts=-T
+  build-depends:
+    base >=4.18 && <5,
+    circuits >=0.2 && <0.3,
+    circuits-meter >=0.1 && <0.2,
+    containers >=0.6 && <0.9,
+    deepseq >=1.5 && <1.6,
+
+benchmark criterion-bench
+  import: ghc-options-stanza
+  import: ghc2021-stanza
+  type: exitcode-stdio-1.0
+  main-is: bench/Main.hs
+  ghc-options: -O2 -rtsopts
+  build-depends:
+    base >=4.18 && <5,
+    circuits >=0.2 && <0.3,
+    circuits-meter >=0.1 && <0.2,
+    criterion >=1.6 && <1.7,
+    deepseq >=1.5 && <1.6,
+    free-category >=0.0.4.5 && <0.0.5,

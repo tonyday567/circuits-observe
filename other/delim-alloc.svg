@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640.0" height="480.0">
+<rect width="100%" height="100%" fill="white"/>
+<text x="320.0" y="35.0" font-size="18" text-anchor="middle" fill="#222">Delim bench: allocation per iteration</text>
+<text x="320.0" y="460.0" font-size="14" text-anchor="middle" fill="#333">iterations</text>
+<text x="25.0" y="240.0" font-size="14" text-anchor="middle" fill="#333" transform="rotate(-90 25.0,240.0)">bytes / iter</text>
+<line x1="80.00" y1="400.00" x2="80.00" y2="60.00" stroke="#ddd" stroke-width="1.0"/>
+<line x1="184.00" y1="400.00" x2="184.00" y2="60.00" stroke="#ddd" stroke-width="1.0"/>
+<line x1="288.00" y1="400.00" x2="288.00" y2="60.00" stroke="#ddd" stroke-width="1.0"/>
+<line x1="392.00" y1="400.00" x2="392.00" y2="60.00" stroke="#ddd" stroke-width="1.0"/>
+<line x1="496.00" y1="400.00" x2="496.00" y2="60.00" stroke="#ddd" stroke-width="1.0"/>
+<line x1="600.00" y1="400.00" x2="600.00" y2="60.00" stroke="#ddd" stroke-width="1.0"/>
+<line x1="80.00" y1="400.00" x2="600.00" y2="400.00" stroke="#ddd" stroke-width="1.0"/>
+<line x1="80.00" y1="332.00" x2="600.00" y2="332.00" stroke="#ddd" stroke-width="1.0"/>
+<line x1="80.00" y1="264.00" x2="600.00" y2="264.00" stroke="#ddd" stroke-width="1.0"/>
+<line x1="80.00" y1="196.00" x2="600.00" y2="196.00" stroke="#ddd" stroke-width="1.0"/>
+<line x1="80.00" y1="128.00" x2="600.00" y2="128.00" stroke="#ddd" stroke-width="1.0"/>
+<line x1="80.00" y1="60.00" x2="600.00" y2="60.00" stroke="#ddd" stroke-width="1.0"/>
+<line x1="80.00" y1="400.00" x2="600.00" y2="400.00" stroke="#333" stroke-width="2.0"/>
+<line x1="80.00" y1="400.00" x2="80.00" y2="60.00" stroke="#333" stroke-width="2.0"/>
+<text x="80.00" y="425.00" font-size="12" text-anchor="middle" fill="#333">1k</text>
+<text x="184.00" y="425.00" font-size="12" text-anchor="middle" fill="#333">2k</text>
+<text x="288.00" y="425.00" font-size="12" text-anchor="middle" fill="#333">6k</text>
+<text x="392.00" y="425.00" font-size="12" text-anchor="middle" fill="#333">15k</text>
+<text x="496.00" y="425.00" font-size="12" text-anchor="middle" fill="#333">39k</text>
+<text x="600.00" y="425.00" font-size="12" text-anchor="middle" fill="#333">100k</text>
+<text x="70.00" y="400.00" font-size="12" text-anchor="middle" fill="#333">0</text>
+<text x="70.00" y="332.00" font-size="12" text-anchor="middle" fill="#333">25</text>
+<text x="70.00" y="264.00" font-size="12" text-anchor="middle" fill="#333">50</text>
+<text x="70.00" y="196.00" font-size="12" text-anchor="middle" fill="#333">76</text>
+<text x="70.00" y="128.00" font-size="12" text-anchor="middle" fill="#333">101</text>
+<text x="70.00" y="60.00" font-size="12" text-anchor="middle" fill="#333">126</text>
+<path d="M 80.00 400.00 L 261.73 354.66 L 340.00 354.70 L 418.27 354.70 L 521.73 356.96 L 600.00 356.95" fill="none" stroke="#2980b9" stroke-width="2"/>
+<circle cx="80.00" cy="400.00" r="3" fill="#2980b9"/>
+<circle cx="261.73" cy="354.66" r="3" fill="#2980b9"/>
+<circle cx="340.00" cy="354.70" r="3" fill="#2980b9"/>
+<circle cx="418.27" cy="354.70" r="3" fill="#2980b9"/>
+<circle cx="521.73" cy="356.96" r="3" fill="#2980b9"/>
+<circle cx="600.00" cy="356.95" r="3" fill="#2980b9"/>
+<path d="M 80.00 60.00 L 261.73 83.15 L 340.00 83.13 L 418.27 77.47 L 521.73 74.07 L 600.00 76.34" fill="none" stroke="#d35400" stroke-width="2"/>
+<circle cx="80.00" cy="60.00" r="3" fill="#d35400"/>
+<circle cx="261.73" cy="83.15" r="3" fill="#d35400"/>
+<circle cx="340.00" cy="83.13" r="3" fill="#d35400"/>
+<circle cx="418.27" cy="77.47" r="3" fill="#d35400"/>
+<circle cx="521.73" cy="74.07" r="3" fill="#d35400"/>
+<circle cx="600.00" cy="76.34" r="3" fill="#d35400"/>
+<line x1="420.0" y1="80.0" x2="440.0" y2="80.0" stroke="#2980b9" stroke-width="2"/>
+<text x="448.0" y="84.0" font-size="12" fill="#333">Traced Either (->)</text>
+<line x1="420.0" y1="102.0" x2="440.0" y2="102.0" stroke="#d35400" stroke-width="2"/>
+<text x="448.0" y="106.0" font-size="12" fill="#333">Traced Either (Kleisli IO)</text>
+</svg>
