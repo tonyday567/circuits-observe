@@ -5,6 +5,7 @@
 module Main where
 
 import Circuit
+import Circuit.Loop qualified as Loop
 import PerfCircuits.Helpers (benchBoth, report)
 import Prelude
 
@@ -13,7 +14,7 @@ import Prelude
 -- ---------------------------------------------------------------------------
 
 -- | Produce the first @n@ Fibonacci numbers using a 'Trace (,) (->)' knot.
-fibCircuit :: Int -> Trace (,) (->) () [Int]
+fibCircuit :: Int -> Loop.Loop (,) (->) () [Int]
 fibCircuit n =
   Knot $
     \ ~(prev, ()) ->

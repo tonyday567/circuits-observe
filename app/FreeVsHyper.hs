@@ -9,9 +9,10 @@
 -- executing it once.
 module Main where
 
-import Circuit
+import Circuit hiding (Loop (Lift))
 import Circuit.Free (Free (..))
-import Control.Category (id, (.))
+import Circuit.Loop qualified as Loop
+import Circuit.Category (id, (.))
 import PerfCircuits.Helpers (benchBoth, report)
 import Prelude hiding (id, (.))
 
@@ -22,8 +23,8 @@ import Prelude hiding (id, (.))
 buildFree :: [Int] -> Free (->) Int Int
 buildFree = foldr (\i c -> Lift (+ i) . c) id
 
-buildTrace :: [Int] -> Trace (,) (->) Int Int
-buildTrace = foldr (\i c -> Arr (+ i) . c) id
+buildTrace :: [Int] -> Loop.Loop (,) (->) Int Int
+buildTrace = foldr (\i c -> Loop.Lift (+ i) . c) id
 
 buildHyper :: [Int] -> Hyper Int Int
 buildHyper = foldr (\i c -> lift (+ i) . c) id

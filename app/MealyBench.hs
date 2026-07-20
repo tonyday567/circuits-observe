@@ -5,8 +5,9 @@
 -- running a composed circuit over a list with a direct strict fold.
 module Main where
 
-import Circuit
-import Control.Category (Category, id, (.))
+import Circuit hiding (Loop (Lift))
+import Circuit.Category (Category, id, (.))
+import Circuit.Loop qualified as Loop
 import PerfCircuits.Helpers (benchBoth, report)
 import Prelude hiding (id, (.))
 
@@ -15,7 +16,7 @@ import Prelude hiding (id, (.))
 -- ---------------------------------------------------------------------------
 
 -- | A Mealy machine with explicit state, expressed as a Trace.
-newtype MealyC s a b = MealyC {unMealyC :: Trace (,) (->) (s, a) (s, b)}
+newtype MealyC s a b = MealyC {unMealyC :: Loop.Loop (,) (->) (s, a) (s, b)}
 
 instance Category (MealyC s) where
   id = MealyC id
@@ -23,7 +24,7 @@ instance Category (MealyC s) where
 
 -- | Build a single-step Mealy machine.
 fromStep :: (s -> a -> s) -> (s -> b) -> MealyC s a b
-fromStep step extract = MealyC $ Arr $ \(s, a) -> let s' = step s a in (s', extract s')
+fromStep step extract = MealyC $ Loop.Lift $ \(s, a) -> let s' = step s a in (s', extract s')
 
 -- | Run a Mealy machine over a list, producing the final output.
 foldC :: MealyC s a b -> s -> [a] -> b

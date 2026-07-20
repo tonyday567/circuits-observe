@@ -34,7 +34,7 @@ import Circuit.Meter.Space (Bytes, allocX)
 import Circuit.Meter.Stopwatch
 import Circuit.Meter.Time (Nanos, timeX)
 import Control.Arrow (Kleisli (..))
-import Control.Category ((.), (>>>))
+import Circuit.Category ((.), (.>))
 import Control.DeepSeq (NFData, force)
 import Control.Exception (evaluate)
 import Data.Map.Strict qualified as Map
@@ -90,8 +90,8 @@ benchBoth f x = runKleisli (run pipeline) (f, x)
   where
     pipeline =
       start meterBoth "total"
-        >>> carry (Kleisli (\(g, y) -> evaluate (force (g y))))
-        >>> stop meterBoth "total"
+        .> carry (Kleisli (\(g, y) -> evaluate (force (g y))))
+        .> stop meterBoth "total"
 
 -- | Benchmark an IO action once, forcing result to NF.
 benchBothIO :: (NFData b) => (a -> IO b) -> a -> IO (b, Watches (Nanos, Bytes) (Nanos, Bytes))
@@ -99,8 +99,8 @@ benchBothIO f x = runKleisli (run pipeline) (f, x)
   where
     pipeline =
       start meterBoth "total"
-        >>> carry (Kleisli (\(g, y) -> g y >>= evaluate . force))
-        >>> stop meterBoth "total"
+        .> carry (Kleisli (\(g, y) -> g y >>= evaluate . force))
+        .> stop meterBoth "total"
 
 -- | Benchmark a pure function @n@ times, recording total time + allocation.
 benchBothN :: (NFData b) => Int -> (a -> b) -> a -> IO (b, Watches (Nanos, Bytes) (Nanos, Bytes))

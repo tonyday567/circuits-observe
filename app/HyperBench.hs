@@ -6,8 +6,9 @@
 -- with 'runHyper'.
 module Main where
 
-import Circuit
-import Control.Category (id, (.))
+import Circuit hiding (Loop (Lift))
+import Circuit.Category (id, (.))
+import Circuit.Loop qualified as Loop
 import PerfCircuits.Helpers (benchBoth, report)
 import Prelude hiding (id, (.))
 
@@ -16,15 +17,15 @@ import Prelude hiding (id, (.))
 -- ---------------------------------------------------------------------------
 
 -- | Build a long Trace (,) (->) from a list of offsets.
-traceChain :: [Int] -> Trace (,) (->) Int Int
-traceChain = foldr (\i c -> Arr (+ i) . c) id
+traceChain :: [Int] -> Loop.Loop (,) (->) Int Int
+traceChain = foldr (\i c -> Loop.Lift (+ i) . c) id
 
 -- | Build a long Hyper directly from a list of offsets.
 hyperChain :: [Int] -> Hyper Int Int
 hyperChain = foldr (\i c -> lift (+ i) . c) id
 
 -- | Fibonacci stream encoded from a Trace lazy knot.
-fibTrace :: Int -> Trace (,) (->) () [Int]
+fibTrace :: Int -> Loop.Loop (,) (->) () [Int]
 fibTrace n = Knot $ \ ~(prev, ()) ->
   let fibs = 1 : 2 : zipWith (+) prev (drop 1 prev)
    in (fibs, take n fibs)
