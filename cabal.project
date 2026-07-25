@@ -1,17 +1,6 @@
 packages:
-  perf-circuits.cabal
+  circuits-observe.cabal
   ../circuits/circuits.cabal
   ../circuits-meter/circuits-meter.cabal
-  ../harpie/harpie.cabal
-  ../../other/free-category-0.0.4.5/free-category.cabal
-  ../circuits-parser/circuits-parser.cabal
-  ../formatn/formatn.cabal
-  ../numhask/numhask.cabal
-  ../numhask-space/numhask-space.cabal
-  ../chart-svg/chart-svg.cabal
-
-allow-newer:
-  tdigest:base,
-  free-algebras:containers
 
 write-ghc-environment-files: always
