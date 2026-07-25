@@ -96,10 +96,10 @@ executable delim-bench
     containers >=0.6 && <0.9,
     deepseq >=1.5 && <1.6,
 
-executable mealy-bench
+executable process-bench
   import: ghc-options-stanza
   import: ghc2021-stanza
-  main-is: MealyBench.hs
+  main-is: ProcessBench.hs
   hs-source-dirs: app
   other-modules: PerfCircuits.Helpers
   ghc-options: -O2 -rtsopts -with-rtsopts=-T
