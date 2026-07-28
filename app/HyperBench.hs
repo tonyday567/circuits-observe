@@ -32,7 +32,7 @@ fibTrace n = Knot $ \ ~(prev, ()) ->
 
 -- | A trivial self-loop used to measure 'runHyper' knot-tying overhead.
 runHyperConst :: Hyper Int Int
-runHyperConst = Hyper $ const 42
+runHyperConst = HyperF $ const 42
 
 -- ---------------------------------------------------------------------------
 -- Main
