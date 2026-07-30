@@ -1,5 +1,5 @@
 cabal-version: 3.0
-name: circuits-observe
+name: circuits-machina
 version: 0.1.0.0
 license: BSD-3-Clause
 copyright: Tony Day (c) 2026
@@ -16,7 +16,7 @@ build-type: Simple
 
 source-repository head
   type: git
-  location: https://github.com/tonyday567/circuits-observe
+  location: https://github.com/tonyday567/circuits-machina
 
 common ghc-options-stanza
   ghc-options:
@@ -36,16 +36,16 @@ library
   import: ghc2021-stanza
   hs-source-dirs: src
   exposed-modules:
-    Circuit.Observe.SymFold
+    Circuit.Machina.SymFold
   build-depends:
     base >=4.18 && <5,
     circuits >=0.3 && <0.4,
     containers >=0.6 && <0.9,
 
-executable circuits-observe
+executable circuits-machina
   import: ghc-options-stanza
   import: ghc2021-stanza
-  main-is: observe.hs
+  main-is: machina.hs
   hs-source-dirs: app
   ghc-options: -O2 -rtsopts
   build-depends:

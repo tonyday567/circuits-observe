@@ -13,7 +13,7 @@
 --
 -- whenever @f@ is a monoid homomorphism. Binary 'Par' extends to n-way by
 -- partitioning and a monoid tree; that is the Sym reading of parallel fold.
-module Circuit.Observe.SymFold
+module Circuit.Machina.SymFold
   ( symFoldOracles,
     -- * exposed for inspection
     parSum2,

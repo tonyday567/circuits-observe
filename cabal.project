@@ -1,6 +1,6 @@
 packages:
-  circuits-observe.cabal
-  ../circuits/circuits.cabal
-  ../circuits-meter/circuits-meter.cabal
+  circuits-machina.cabal
+  ../../haskell/circuits/circuits.cabal
+  ../../haskell/circuits-meter/circuits-meter.cabal
 
 write-ghc-environment-files: always
