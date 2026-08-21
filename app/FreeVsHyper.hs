@@ -10,7 +10,7 @@
 module Main where
 
 import Circuit hiding (Loop (Lift))
-import Circuit.Free (Free (..))
+import Circuit.Layer (Free (..))
 import Circuit.Loop qualified as Loop
 import Circuit.Category (id, (.))
 import PerfCircuits.Helpers (benchBoth, report)

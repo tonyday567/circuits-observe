@@ -1,6 +1,6 @@
 {-# LANGUAGE TypeApplications #-}
 
--- | Parallel fold ≡ sequential fold, serviced by 'Circuit.Sym'.
+-- | Parallel fold ≡ sequential fold, serviced by 'Circuit.SMC'.
 --
 -- SubHask packages this as 'Partitionable' + @parallel@ (split container,
 -- monoid-hom each piece, monoid-combine). In the substrate the same law is a
@@ -12,7 +12,7 @@
 -- @
 --
 -- whenever @f@ is a monoid homomorphism. Binary 'Par' extends to n-way by
--- partitioning and a monoid tree; that is the Sym reading of parallel fold.
+-- partitioning and a monoid tree; that is the SMC reading of parallel fold.
 module Circuit.Machina.SymFold
   ( symFoldOracles,
     -- * exposed for inspection
@@ -25,7 +25,7 @@ where
 
 import Circuit.Category (Category (..))
 import Circuit.Layer (run)
-import Circuit.Sym (Sym (..))
+import Circuit.SMC (SMC (..))
 import Data.List (foldl')
 import Data.Monoid (Sum (..))
 import Prelude hiding (id, (.))
@@ -35,13 +35,13 @@ import Prelude qualified as P
 sequentialSum :: [Int] -> Int
 sequentialSum = foldl' (P.+) 0
 
--- | Sym diagram: fold two lists in parallel, then monoid-combine.
+-- | SMC diagram: fold two lists in parallel, then monoid-combine.
 --
 -- @
 --   ([Int],[Int])  ─Par sum sum─►  (Int,Int)  ─(+)─►  Int
 -- @
-parSum2 :: Sym (->) ([Int], [Int]) Int
-parSum2 = Lift (P.uncurry (P.+)) . Par (Lift sequentialSum) (Lift sequentialSum)
+parSum2 :: SMC (,) (->) ([Int], [Int]) Int
+parSum2 = SMCLift (P.uncurry (P.+)) . SMCPar (SMCLift sequentialSum) (SMCLift sequentialSum)
 
 -- | Evaluate the two-wire parallel fold.
 runParSum2 :: ([Int], [Int]) -> Int
@@ -79,7 +79,7 @@ parFoldN :: Int -> [Int] -> Int
 parFoldN n xs =
   sequentialSum (P.map sequentialSum (partitionBlocked n xs))
 
--- | Sym interchange on a monoid hom: two maps in parallel then combine.
+-- | SMC interchange on a monoid hom: two maps in parallel then combine.
 --
 -- @f@ here is @Sum@: map each list element, mconcat. Parallel on two lists:
 --
@@ -89,10 +89,10 @@ parFoldN n xs =
 parFoldMap2 :: ([Int], [Int]) -> Int
 parFoldMap2 =
   run
-    ( Lift (\(Sum a, Sum b) -> a P.+ b)
-        . Par
-          (Lift (foldMap Sum))
-          (Lift (foldMap Sum))
+    ( SMCLift (\(Sum a, Sum b) -> a P.+ b)
+        . SMCPar
+          (SMCLift (foldMap Sum))
+          (SMCLift (foldMap Sum))
     )
 
 pass :: String -> Bool -> IO ()

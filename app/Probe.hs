@@ -8,11 +8,12 @@ module Main where
 
 import Circuit.Category (Category (..), (.>))
 import Circuit.Channel (trace)
-import Circuit.Ends (Ends (..), HasUnit (..), In (..), Out (..), close, companion, conjoint, emit)
+import Circuit.Ends (Ends (..), HasDual (..), In (..), Out (..), close)
 import Circuit.Hyper (HyperF, pattern Hyper, invoke, lift, liftArr, observe, observeArr, push, pushArr, base, baseArr, runHyper)
 import Circuit.Layer (run)
 import Circuit.Loop (Loop (..))
-import Circuit.Net (enrich, melt)
+import Circuit.Net (Net, melt)
+import Circuit.Net qualified as Net
 import Circuit.Process (Process (..), pattern P, scan, fold)
 import Circuit.Meter (Meter (..))
 import Circuit.Meter.Time (Nanos, ticks, timeX)
@@ -229,7 +230,7 @@ netRoundTrip :: Int -> Int
 netRoundTrip n = go n 0
   where
     go 0 acc = acc
-    go i acc = go (i - 1) (run (melt (enrich (Lift (+1) :: Loop (,) (->) Int Int)) :: Loop (,) (->) Int Int) acc)
+    go i acc = go (i - 1) (run (melt (Net.lift (+1) :: Net (,) (->) Int Int) :: Loop (,) (->) Int Int) acc)
 {-# NOINLINE netRoundTrip #-}
 
 -- * Layer — free construction interface

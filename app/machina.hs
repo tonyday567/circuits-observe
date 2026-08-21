@@ -7,7 +7,7 @@
 module Main where
 
 import Circuit.Category (Category (..))
-import Circuit.Free (Free (..), freeze)
+import Circuit.Layer (Free (..), freeze)
 import Circuit.Meter.Time (tick, ticksN)
 import Control.DeepSeq (NFData (..))
 import Prelude hiding (id, (.))
