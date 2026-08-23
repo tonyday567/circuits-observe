@@ -4,8 +4,9 @@
 
 module Main where
 
-import Circuit (encodeFree, observe, run)
-import Circuit.Free (Free (..))
+import Circuit (observe, run)
+import Circuit.Hyper (lift)
+import Circuit.Layer (Free (..), bind)
 import Control.Category
 import Control.Category.Free
 import Criterion
@@ -106,8 +107,8 @@ main =
               ],
             bgroup
               "Hyper 100"
-              [ bench "right right" $ whnf (`observe` 0) . encodeFree $ fromListRFree liftF ints,
-                bench "left left " $ whnf (`observe` 0) . encodeFree $ fromListLFree liftF ints
+              [ bench "right right" $ whnf (`observe` 0) . bind lift $ fromListRFree liftF ints,
+                bench "left left " $ whnf (`observe` 0) . bind lift $ fromListLFree liftF ints
               ]
           ],
       env (pure setupEnv250) $ \ints ->
@@ -124,7 +125,7 @@ main =
               [bench "right right" $ whnf (`run` 0) (fromListRFree liftF ints)],
             bgroup
               "Hyper 250"
-              [bench "right right" $ whnf (`observe` 0) . encodeFree $ fromListRFree liftF ints]
+              [bench "right right" $ whnf (`observe` 0) . bind lift $ fromListRFree liftF ints]
           ],
       env (pure setupEnv500) $ \ints ->
         bgroup
@@ -140,6 +141,6 @@ main =
               [bench "right right" $ whnf (`run` 0) (fromListRFree liftF ints)],
             bgroup
               "Hyper 500"
-              [bench "right right" $ whnf (`observe` 0) . encodeFree $ fromListRFree liftF ints]
+              [bench "right right" $ whnf (`observe` 0) . bind lift $ fromListRFree liftF ints]
           ]
     ]

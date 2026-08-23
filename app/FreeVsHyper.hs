@@ -9,10 +9,11 @@
 -- executing it once.
 module Main where
 
-import Circuit hiding (Loop (Lift))
-import Circuit.Layer (Free (..))
-import Circuit.Loop qualified as Loop
+import Circuit hiding (eval)
 import Circuit.Category (id, (.))
+import Circuit.Hyper (lift)
+import Circuit.Layer (Free (..))
+import Circuit.Syntax (eval)
 import PerfCircuits.Helpers (benchBoth, report)
 import Prelude hiding (id, (.))
 
@@ -23,8 +24,8 @@ import Prelude hiding (id, (.))
 buildFree :: [Int] -> Free (->) Int Int
 buildFree = foldr (\i c -> Lift (+ i) . c) id
 
-buildTrace :: [Int] -> Loop.Loop (,) (->) Int Int
-buildTrace = foldr (\i c -> Loop.Lift (+ i) . c) id
+buildTrace :: [Int] -> Trace (,) (->) Int Int
+buildTrace = foldr (\i c -> base (+ i) . c) id
 
 buildHyper :: [Int] -> Hyper Int Int
 buildHyper = foldr (\i c -> lift (+ i) . c) id
@@ -45,7 +46,7 @@ main = do
   (_, ws1) <- benchBoth (\is -> run (buildFree is) seedVal) offsets
   report "Free (->) build + run       " ws1
 
-  (_, ws2) <- benchBoth (\is -> run (buildTrace is) seedVal) offsets
+  (_, ws2) <- benchBoth (\is -> eval (buildTrace is) seedVal) offsets
   report "Trace (,) build + run       " ws2
 
   (_, ws3) <- benchBoth (\is -> observe (buildHyper is) seedVal) offsets
@@ -59,7 +60,7 @@ main = do
   (_, ws4) <- benchBoth (run f) seedVal
   report "Free prebuilt run           " ws4
 
-  (_, ws5) <- benchBoth (run t) seedVal
+  (_, ws5) <- benchBoth (eval t) seedVal
   report "Trace prebuilt run          " ws5
 
   (_, ws6) <- benchBoth (observe h) seedVal

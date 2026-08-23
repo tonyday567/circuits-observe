@@ -1,35 +1,33 @@
 {-# LANGUAGE BlockArguments #-}
-{-# LANGUAGE NamedFieldPuns #-}
-{-# LANGUAGE PatternSynonyms #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
 -- | Active probe: measure circuits constructs against golden baselines.
 module Main where
 
-import Circuit.Category (Category (..), (.>))
+import Circuit (Trace)
+import Circuit.Category (Category (..), K (..), runK, (.>))
 import Circuit.Channel (trace)
-import Circuit.Ends (Ends (..), HasDual (..), In (..), Out (..), close)
-import Circuit.Hyper (HyperF, pattern Hyper, invoke, lift, liftArr, observe, observeArr, push, pushArr, base, baseArr, runHyper)
-import Circuit.Layer (run)
-import Circuit.Loop (Loop (..))
-import Circuit.Net (Net, melt)
-import Circuit.Net qualified as Net
-import Circuit.Process (Process (..), pattern P, scan, fold)
+import Circuit.Hyper (Hyper, HyperA (..), base, baseK, invoke, lift, liftK, observe, observeK, push, pushK, runHyper)
 import Circuit.Meter (Meter (..))
 import Circuit.Meter.Time (Nanos, ticks, timeX)
-import Control.Arrow (Kleisli (..), runKleisli)
+import Circuit.Net (Net, melt)
+import Circuit.Net qualified as Net
+import Circuit.Poles (HasDual (..), In (..), Out (..), Poles (..), close, open)
+import Circuit.Process (Process (..), fold, scan)
+import Circuit.Syntax (eval)
+import Circuit.Trace qualified as T
 import Control.DeepSeq (NFData)
 import Control.Exception (IOException, catch, evaluate, try)
 import Control.Monad (replicateM, replicateM_, void, when)
 import Data.List (foldl', scanl', sort)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (isNothing)
+import Data.Maybe (fromMaybe, isNothing)
 import Options.Applicative
-import Prelude hiding (id, (.))
-import System.IO (Handle, IOMode (ReadMode, WriteMode), hClose, hGetLine, hIsEOF, hPutStrLn, openFile)
-import System.IO.Temp (withSystemTempFile)
 import System.Exit (exitFailure)
+import System.IO (Handle, IOMode (ReadMode, WriteMode), hClose, hGetLine, hIsEOF, hPrint, openFile)
+import System.IO.Temp (withSystemTempFile)
 import Text.Printf (printf)
+import Prelude hiding (id, (.))
 
 -- ---------------------------------------------------------------------------
 -- Config
@@ -53,7 +51,10 @@ parseLengths :: Parser [Int]
 parseLengths =
   option
     (eitherReader parseCommaInts)
-    ( long "lengths" <> short 'L' <> value [] <> metavar "INT,INT,..."
+    ( long "lengths"
+        <> short 'L'
+        <> value []
+        <> metavar "INT,INT,..."
         <> help "input sizes for scaling check (e.g. 100,200,500,1000)"
     )
 
@@ -92,12 +93,13 @@ goldenKey name runs len = name ++ ":" ++ show runs ++ ":" ++ show len
 readGolden :: FilePath -> IO (Map.Map String Nanos)
 readGolden path = do
   contents <- readFile path
-  let !m = Map.fromList
-        [ (k, read v)
-        | line <- lines contents,
-          not (null line),
-          let (k, ' ' : v) = break (== ' ') line
-        ]
+  let !m =
+        Map.fromList
+          [ (k, read v)
+          | line <- lines contents,
+            not (null line),
+            let (k, ' ' : v) = break (== ' ') line
+          ]
   evaluate (length m)
   pure m
 
@@ -117,7 +119,7 @@ quantile :: Double -> [Nanos] -> Nanos
 quantile q xs =
   let sorted = sort xs
       idx = floor (q * fromIntegral (length sorted - 1))
-  in sorted !! max 0 (min idx (length sorted - 1))
+   in sorted !! max 0 (min idx (length sorted - 1))
 
 -- | Measure a pure function @runs@ times at length @len@, return quantile.
 measurePure :: (NFData b) => Double -> Int -> (Int -> b) -> Int -> IO Nanos
@@ -129,10 +131,9 @@ measurePure q runs f len = do
 measureIO :: Double -> Int -> IO a -> IO Nanos
 measureIO q runs action = do
   ts <- replicateM runs $ do
-    t0 <- runKleisli (start timeX) ()
+    t0 <- runK (start timeX) ()
     _ <- action
-    dt <- runKleisli (stop timeX) t0
-    pure dt
+    runK (stop timeX) t0
   pure (quantile q ts)
 
 -- ---------------------------------------------------------------------------
@@ -145,35 +146,35 @@ hyperRoundTrip :: Int -> Int
 hyperRoundTrip n = go n 0
   where
     go 0 acc = acc
-    go i acc = go (i - 1) (observe (lift (+1) :: HyperF (->) Int Int) acc)
+    go i acc = go (i - 1) (observe (lift (+ 1) :: Hyper Int Int) acc)
 {-# NOINLINE hyperRoundTrip #-}
 
 hyperPushChain :: Int -> Int
 hyperPushChain n = observe (go n (base 0)) n
   where
-    go 0 h = push (+1) h
-    go i h = go (i - 1) (push (+1) h)
+    go 0 h = push (+ 1) h
+    go i h = go (i - 1) (push (+ 1) h)
 {-# NOINLINE hyperPushChain #-}
 
 hyperCompose :: Int -> Int
 hyperCompose n = observe (go n) 0
   where
-    go 0 = lift (+1)
-    go i = go (i - 1) . lift (+1)
+    go 0 = lift (+ 1)
+    go i = go (i - 1) . lift (+ 1)
 {-# NOINLINE hyperCompose #-}
 
 hyperNest :: Int -> Int
-hyperNest n = go n (lift (+1))
+hyperNest n = go n (lift (+ 1))
   where
     go 0 h = observe h 0
-    go i h = go (i - 1) (Hyper $ \k -> invoke h k)
+    go i h = go (i - 1) (HyperA $ \k -> invoke h k)
 {-# NOINLINE hyperNest #-}
 
 hyperRun :: Int -> Int
 hyperRun n = go n 0
   where
     go 0 acc = acc
-    go i acc = go (i - 1) (runHyper (Hyper $ \k -> invoke k (Hyper (const (acc + 1)))))
+    go i acc = go (i - 1) (runHyper (HyperA $ \k -> invoke k (HyperA (const (acc + 1)))))
 {-# NOINLINE hyperRun #-}
 
 directCompose :: Int -> Int
@@ -186,42 +187,42 @@ directCompose n = go n 0
 -- * Traced — lazy knot trace
 
 traceLazyKnot :: Int -> Int
-traceLazyKnot n = head $ drop n (trace step ())
+traceLazyKnot n = trace step () !! max 0 n
   where
     step :: ([Int], ()) -> ([Int], [Int])
-    step (ns, ()) = (0 : map (+1) ns, ns)
+    step (ns, ()) = (0 : map (+ 1) ns, ns)
 {-# NOINLINE traceLazyKnot #-}
 
 directKnot :: Int -> Int
-directKnot n = head $ drop n ns
+directKnot n = ns !! max 0 n
   where
-    ~(ns, _) = (0 : map (+1) ns, ())
+    ~(ns, _) = (0 : map (+ 1) ns, ())
 {-# NOINLINE directKnot #-}
 
--- * Loop — free traced monoidal category
+-- * Trace — free traced monoidal category
 
 loopLift :: Int -> Int
 loopLift n = go n 0
   where
     go 0 acc = acc
-    go i acc = go (i - 1) (run (Lift (+1) :: Loop (,) (->) Int Int) acc)
+    go i acc = go (i - 1) (eval (T.base (+ 1) :: Trace (,) (->) Int Int) acc)
 {-# NOINLINE loopLift #-}
 
 loopKnot :: Int -> Int
-loopKnot n = head $ drop n (run knot ())
+loopKnot n = eval knot () !! max 0 n
   where
     step :: ([Int], ()) -> ([Int], [Int])
-    step (ns, ()) = (0 : map (+1) ns, ns)
-    knot :: Loop (,) (->) () [Int]
-    knot = Knot step
+    step (ns, ()) = (0 : map (+ 1) ns, ns)
+    knot :: Trace (,) (->) () [Int]
+    knot = T.yank (T.base step)
 {-# NOINLINE loopKnot #-}
 
 loopCompose :: Int -> Int
-loopCompose n = run (go n :: Loop (,) (->) Int Int) 0
+loopCompose n = eval (go n :: Trace (,) (->) Int Int) 0
   where
-    go :: Int -> Loop (,) (->) Int Int
-    go 0 = Lift (+1)
-    go i = go (i - 1) . Lift (+1)
+    go :: Int -> Trace (,) (->) Int Int
+    go 0 = T.base (+ 1)
+    go i = go (i - 1) . T.base (+ 1)
 {-# NOINLINE loopCompose #-}
 
 -- * Net — free traced PROP with bimonoid
@@ -230,27 +231,27 @@ netRoundTrip :: Int -> Int
 netRoundTrip n = go n 0
   where
     go 0 acc = acc
-    go i acc = go (i - 1) (run (melt (Net.lift (+1) :: Net (,) (->) Int Int) :: Loop (,) (->) Int Int) acc)
+    go i acc = go (i - 1) (eval (melt (Net.lift (+ 1) :: Net (,) (->) Int Int) :: Trace (,) (->) Int Int) acc)
 {-# NOINLINE netRoundTrip #-}
 
 -- * Layer — free construction interface
 
 layerCompose :: Int -> Int
-layerCompose n = run (go n :: Loop (,) (->) Int Int) 0
+layerCompose n = eval (go n :: Trace (,) (->) Int Int) 0
   where
-    go :: Int -> Loop (,) (->) Int Int
-    go 0 = Lift (+1)
-    go i = Lift (+1) .> go (i - 1)
+    go :: Int -> Trace (,) (->) Int Int
+    go 0 = T.base (+ 1)
+    go i = T.base (+ 1) .> go (i - 1)
 {-# NOINLINE layerCompose #-}
 
 -- * Process — Moore machine benchmarks
 
 processScan :: [Int] -> [Int]
-processScan = scan (P id (+) id)
+processScan = scan (Process id (+) id)
 {-# NOINLINE processScan #-}
 
 processFold :: [Int] -> Maybe Int
-processFold = fold (P id (+) id)
+processFold = fold (Process id (+) id)
 {-# NOINLINE processFold #-}
 
 directScan :: [Int] -> [Int]
@@ -261,19 +262,19 @@ directFold :: [Int] -> Int
 directFold = foldl' (+) 0
 {-# NOINLINE directFold #-}
 
--- * Ends — channel end benchmarks
+-- * Poles — channel pole benchmarks
 
 endsOpen :: Int -> Int
 endsOpen n = go n 0
   where
     go 0 acc = acc
-    go i acc = let _ = open :: Ends (->) () () in go (i - 1) (acc + 1)
+    go i acc = let _ = open :: Poles (->) () () in go (i - 1) (acc + 1)
 {-# NOINLINE endsOpen #-}
 
 endsClose :: Int -> Int
 endsClose n = go n 0
   where
-    e = open :: Ends (->) () ()
+    e = open :: Poles (->) () ()
     go 0 acc = acc
     go i acc = close (conjoint e) (companion e) () `seq` go (i - 1) (acc + 1)
 {-# NOINLINE endsClose #-}
@@ -281,7 +282,7 @@ endsClose n = go n 0
 endsEmit :: Int -> Int
 endsEmit n = go n 0
   where
-    e = open :: Ends (->) () ()
+    e = open :: Poles (->) () ()
     go 0 acc = acc
     go i acc = emit (companion e) (conjoint e) () `seq` go (i - 1) (acc + 1)
 {-# NOINLINE endsEmit #-}
@@ -289,7 +290,7 @@ endsEmit n = go n 0
 endsCommit :: Int -> Int
 endsCommit n = go n 0
   where
-    e = open :: Ends (->) () ()
+    e = open :: Poles (->) () ()
     go 0 acc = acc
     go i acc = commit (conjoint e) (companion e) () `seq` go (i - 1) (acc + 1)
 {-# NOINLINE endsCommit #-}
@@ -298,15 +299,15 @@ endsCommit n = go n 0
 
 wordsLoop :: Int -> IO Int
 wordsLoop n = withSystemTempFile "words-bench" $ \fp h -> do
-  replicateM_ n (hPutStrLn h (show (n :: Int)))
+  replicateM_ n (hPrint h (n :: Int))
   hClose h
-  (_, acc) <- runKleisli (run pipeline) fp
+  (_, acc) <- runK (eval pipeline) fp
   pure (length acc)
   where
-    openf :: Loop t (Kleisli IO) FilePath Handle
-    openf = Lift (Kleisli (flip openFile ReadMode))
-    readAll :: Loop Either (Kleisli IO) Handle (Handle, [String])
-    readAll = Knot (Kleisli step)
+    openf :: Trace t (K IO) FilePath Handle
+    openf = T.base (K (`openFile` ReadMode))
+    readAll :: Trace Either (K IO) Handle (Handle, [String])
+    readAll = T.yank (T.base (K step))
       where
         step (Left (h, acc)) = do
           done <- hIsEOF h
@@ -316,31 +317,32 @@ wordsLoop n = withSystemTempFile "words-bench" $ \fp h -> do
               line <- hGetLine h
               pure (Left (h, line : acc))
         step (Right h) = pure (Left (h, []))
-    pipeline :: Loop Either (Kleisli IO) FilePath (Handle, [String])
-    pipeline = openf .> readAll .> Lift (Kleisli (\(h, acc) -> hClose h >> pure (h, acc)))
+    pipeline :: Trace Either (K IO) FilePath (Handle, [String])
+    pipeline = openf .> readAll .> T.base (K (\(h, acc) -> hClose h >> pure (h, acc)))
 {-# NOINLINE wordsLoop #-}
 
 wordsDirect :: Int -> IO Int
 wordsDirect n = withSystemTempFile "words-direct" $ \fp h -> do
-  replicateM_ n (hPutStrLn h (show (n :: Int)))
+  replicateM_ n (hPrint h (n :: Int))
   hClose h
   h2 <- openFile fp ReadMode
   let go acc = do
         done <- hIsEOF h2
-        if done then pure acc
-        else do line <- hGetLine h2; go (line : acc)
+        if done
+          then pure acc
+          else do line <- hGetLine h2; go (line : acc)
   acc <- go []
   hClose h2
   pure (length acc)
 {-# NOINLINE wordsDirect #-}
 
--- * Kleisli IO variants — monadic overhead
+-- * K IO variants — monadic overhead
 
 kLoopLift :: Int -> IO Int
 kLoopLift n = go n 0
   where
     go 0 acc = pure acc
-    go i acc = runKleisli (run (Lift (Kleisli (pure . (+1))) :: Loop (,) (Kleisli IO) Int Int)) acc >>= go (i - 1)
+    go i acc = runK (eval (T.base (K (pure . (+ 1))) :: Trace (,) (K IO) Int Int)) acc >>= go (i - 1)
 {-# NOINLINE kLoopLift #-}
 
 kLoopKnot :: Int -> IO Int
@@ -349,33 +351,33 @@ kLoopKnot n = go n 0
     step :: Either (Int, ()) () -> IO (Either (Int, ()) Int)
     step (Right ()) = pure (Left (0, ()))
     step (Left (acc, ())) = pure (Right (acc + 1))
-    knot = Knot (Kleisli step) :: Loop Either (Kleisli IO) () Int
+    knot = T.yank (T.base (K step)) :: Trace Either (K IO) () Int
     go 0 acc = pure acc
-    go i acc = runKleisli (run knot) () >>= go (i - 1)
+    go i acc = runK (eval knot) () >>= go (i - 1)
 {-# NOINLINE kLoopKnot #-}
 
 kHyperPush :: Int -> IO Int
 kHyperPush n = do
-  let h = go n (baseArr (0 :: Int)) :: HyperF (Kleisli IO) Int Int
-  observeArr h n
+  let h = go n (baseK (0 :: Int)) :: HyperA (K IO) Int Int
+  observeK h n
   where
-    go 0 h' = pushArr (Kleisli (pure . (+1))) h'
-    go i h' = go (i - 1) (pushArr (Kleisli (pure . (+1))) h')
+    go 0 h' = pushK (K (pure . (+ 1))) h'
+    go i h' = go (i - 1) (pushK (K (pure . (+ 1))) h')
 {-# NOINLINE kHyperPush #-}
 
 kHyperCompose :: Int -> IO Int
 kHyperCompose n = do
-  let h = go n :: HyperF (Kleisli IO) Int Int
-  observeArr h 0
+  let h = go n :: HyperA (K IO) Int Int
+  observeK h 0
   where
-    go 0 = liftArr (Kleisli (pure . (+1)))
-    go i = go (i - 1) . liftArr (Kleisli (pure . (+1)))
+    go 0 = liftK (K (pure . (+ 1)))
+    go i = go (i - 1) . liftK (K (pure . (+ 1)))
 {-# NOINLINE kHyperCompose #-}
 
 kDirect :: Int -> IO Int
 kDirect n = go n 0
   where
-    step = pure . (+1)
+    step = pure . (+ 1)
     go 0 acc = pure acc
     go i acc = step acc >>= go (i - 1)
 {-# NOINLINE kDirect #-}
@@ -386,7 +388,8 @@ kDirect n = go n 0
 
 buildList :: Int -> [Int]
 buildList n = go n []
-  where go 0 acc = acc; go i acc = go (i - 1) (i : acc)
+  where
+    go 0 acc = acc; go i acc = go (i - 1) (i : acc)
 {-# NOINLINE buildList #-}
 
 -- Hyper snippets
@@ -438,7 +441,7 @@ snippetProcessScan :: Int -> Config -> IO Nanos
 snippetProcessScan len cfg = measurePure (cfgQuantile cfg) (cfgRuns cfg) (last . processScan . buildList) len
 
 snippetProcessFold :: Int -> Config -> IO Nanos
-snippetProcessFold len cfg = measurePure (cfgQuantile cfg) (cfgRuns cfg) (maybe 0 id . processFold . buildList) len
+snippetProcessFold len cfg = measurePure (cfgQuantile cfg) (cfgRuns cfg) (fromMaybe 0 . processFold . buildList) len
 
 snippetDirectScan :: Int -> Config -> IO Nanos
 snippetDirectScan len cfg = measurePure (cfgQuantile cfg) (cfgRuns cfg) (last . directScan . buildList) len
@@ -507,9 +510,9 @@ snippets =
     -- circuits components
     Snippet "traceLazyKnot" "Traced (,) — lazy knot trace" snippetTraceLazyKnot,
     Snippet "directKnot" "Traced (,) — direct lazy knot (no trace)" snippetDirectKnot,
-    Snippet "loopLift" "Loop — Lift + run round-trip" snippetLoopLift,
-    Snippet "loopKnot" "Loop — Knot + run round-trip" snippetLoopKnot,
-    Snippet "loopCompose" "Loop — compose N Lifts with (.) and run" snippetLoopCompose,
+    Snippet "loopLift" "Trace — base + run round-trip" snippetLoopLift,
+    Snippet "loopKnot" "Trace — trace + run round-trip" snippetLoopKnot,
+    Snippet "loopCompose" "Trace — compose N base with (.) and run" snippetLoopCompose,
     Snippet "netRoundTrip" "Net — enrich + melt round-trip" snippetNetRoundTrip,
     Snippet "layerCompose" "Layer — compose N with .> and run" snippetLayerCompose,
     -- Process
@@ -518,19 +521,19 @@ snippets =
     Snippet "directScan" "direct — scanl' (+) 0" snippetDirectScan,
     Snippet "directFold" "direct — foldl' (+) 0" snippetDirectFold,
     -- Ends
-    Snippet "endsOpen" "Ends — open unit pair" snippetEndsOpen,
-    Snippet "endsClose" "Ends — close unit pair" snippetEndsClose,
-    Snippet "endsEmit" "Ends — emit (one-sided)" snippetEndsEmit,
-    Snippet "endsCommit" "Ends — commit (one-sided)" snippetEndsCommit,
+    Snippet "endsOpen" "Poles — open unit pair" snippetEndsOpen,
+    Snippet "endsClose" "Poles — close unit pair" snippetEndsClose,
+    Snippet "endsEmit" "Poles — emit (one-sided)" snippetEndsEmit,
+    Snippet "endsCommit" "Poles — commit (one-sided)" snippetEndsCommit,
     -- Words IO
-    Snippet "wordsLoop" "Words — Loop Either (Kleisli IO) read loop" snippetWordsLoop,
+    Snippet "wordsLoop" "Words — Trace Either (K IO) read loop" snippetWordsLoop,
     Snippet "wordsDirect" "direct — open/read/close IO" snippetWordsDirect,
-    -- Kleisli IO
-    Snippet "kLoopLift" "Kleisli — Loop Lift + run" snippetKLoopLift,
-    Snippet "kLoopKnot" "Kleisli — Loop Knot + run (Either trace)" snippetKLoopKnot,
-    Snippet "kHyperPush" "Kleisli — Hyper push chain" snippetKHyperPush,
-    Snippet "kHyperCompose" "Kleisli — Hyper composition chain" snippetKHyperCompose,
-    Snippet "kDirect" "Kleisli — manual bind loop (baseline)" snippetKDirect
+    -- K IO
+    Snippet "kLoopLift" "K IO — Trace base + run" snippetKLoopLift,
+    Snippet "kLoopKnot" "K IO — Trace trace + run (Either trace)" snippetKLoopKnot,
+    Snippet "kHyperPush" "K IO — Hyper push chain" snippetKHyperPush,
+    Snippet "kHyperCompose" "K IO — Hyper composition chain" snippetKHyperCompose,
+    Snippet "kDirect" "K IO — manual bind loop (baseline)" snippetKDirect
   ]
 
 -- ---------------------------------------------------------------------------
@@ -546,9 +549,9 @@ scalingSummary pts =
       mx = maximum vals
       spread = if mn > 0 then (mx - mn) / mn else 0
       avg = sum vals / fromIntegral (length vals)
-  in if length vals < 2
-    then ""
-    else printf "  ns/elem: %.2f–%.2f (avg %.2f, spread %.0f%%)" mn mx avg (spread * 100)
+   in if length vals < 2
+        then ""
+        else printf "  ns/elem: %.2f–%.2f (avg %.2f, spread %.0f%%)" mn mx avg (spread * 100)
 
 -- ---------------------------------------------------------------------------
 -- Run
@@ -567,33 +570,36 @@ runCheck cfg sn = do
   printf "  %-8s %10s\n" ("length" :: String) ("time" :: String)
   printf "  %-8s %10s\n" ("------" :: String) ("----" :: String)
 
-  results <- mapM (\len -> do
-    let key = goldenKey modeName runs len
-    actual <- snMeasure sn len cfg
-    if cfgRecord cfg
-      then do
-        existing <- readGoldenSafe (cfgGolden cfg)
-        let updated = Map.insert key actual existing
-        writeGolden (cfgGolden cfg) updated
-        printf "  %-8d %7s ns  (recorded)\n" len (show actual)
-        pure (len, actual)
-      else do
-        existing <- readGolden (cfgGolden cfg)
-        case Map.lookup key existing of
-          Nothing -> do
-            printf "  %-8d %7s ns  no golden\n" len (show actual)
-            pure (len, actual)
-          Just expected -> do
-            let ratio = fromIntegral actual / fromIntegral expected :: Double
-                change = (ratio - 1) * 100
-                sign = if change >= 0 then "+" else ""
-                status
-                  | ratio > 1 + cfgError cfg = "ERROR"
-                  | ratio > 1 + cfgWarn cfg = "WARNING"
-                  | otherwise = "OK"
-            printf "  %-8d %7s ns  (golden %7s ns, %s%d%%) %s\n" len (show actual) (show expected) sign (round change :: Int) status
-            pure (len, actual)
-    ) lens
+  results <-
+    mapM
+      ( \len -> do
+          let key = goldenKey modeName runs len
+          actual <- snMeasure sn len cfg
+          if cfgRecord cfg
+            then do
+              existing <- readGoldenSafe (cfgGolden cfg)
+              let updated = Map.insert key actual existing
+              writeGolden (cfgGolden cfg) updated
+              printf "  %-8d %7s ns  (recorded)\n" len (show actual)
+              pure (len, actual)
+            else do
+              existing <- readGolden (cfgGolden cfg)
+              case Map.lookup key existing of
+                Nothing -> do
+                  printf "  %-8d %7s ns  no golden\n" len (show actual)
+                  pure (len, actual)
+                Just expected -> do
+                  let ratio = fromIntegral actual / fromIntegral expected :: Double
+                      change = (ratio - 1) * 100
+                      sign = if change >= 0 then "+" else ""
+                      status
+                        | ratio > 1 + cfgError cfg = "ERROR"
+                        | ratio > 1 + cfgWarn cfg = "WARNING"
+                        | otherwise = "OK"
+                  printf "  %-8d %7s ns  (golden %7s ns, %s%d%%) %s\n" len (show actual) (show expected) sign (round change :: Int) status
+                  pure (len, actual)
+      )
+      lens
 
   when (length lens > 1) $ do
     putStrLn ""

@@ -1,5 +1,3 @@
-{-# LANGUAGE TypeApplications #-}
-
 -- | Parallel fold ≡ sequential fold, serviced by 'Circuit.SMC'.
 --
 -- SubHask packages this as 'Partitionable' + @parallel@ (split container,
@@ -15,6 +13,7 @@
 -- partitioning and a monoid tree; that is the SMC reading of parallel fold.
 module Circuit.Machina.SymFold
   ( symFoldOracles,
+
     -- * exposed for inspection
     parSum2,
     parFoldTree,
@@ -24,9 +23,10 @@ module Circuit.Machina.SymFold
 where
 
 import Circuit.Category (Category (..))
-import Circuit.Layer (run)
-import Circuit.SMC (SMC (..))
-import Data.List (foldl')
+import Circuit.SMC (SMC)
+import Circuit.SMC qualified as SMC
+import Circuit.Syntax (eval)
+import Circuit.Tensor (Tensor (..))
 import Data.Monoid (Sum (..))
 import Prelude hiding (id, (.))
 import Prelude qualified as P
@@ -41,11 +41,11 @@ sequentialSum = foldl' (P.+) 0
 --   ([Int],[Int])  ─Par sum sum─►  (Int,Int)  ─(+)─►  Int
 -- @
 parSum2 :: SMC (,) (->) ([Int], [Int]) Int
-parSum2 = SMCLift (P.uncurry (P.+)) . SMCPar (SMCLift sequentialSum) (SMCLift sequentialSum)
+parSum2 = SMC.lift (P.uncurry (P.+)) . tensor (SMC.lift sequentialSum) (SMC.lift sequentialSum)
 
 -- | Evaluate the two-wire parallel fold.
 runParSum2 :: ([Int], [Int]) -> Int
-runParSum2 = run parSum2
+runParSum2 = eval parSum2
 
 -- | Binary tree fold: recurse on halves, monoid-combine.
 --
@@ -88,11 +88,12 @@ parFoldN n xs =
 -- @
 parFoldMap2 :: ([Int], [Int]) -> Int
 parFoldMap2 =
-  run
-    ( SMCLift (\(Sum a, Sum b) -> a P.+ b)
-        . SMCPar
-          (SMCLift (foldMap Sum))
-          (SMCLift (foldMap Sum))
+  eval
+    ( SMC.lift (\(Sum a, Sum b) -> a P.+ b)
+        . tensor
+          (SMC.lift (foldMap Sum))
+          (SMC.lift (foldMap Sum)) ::
+        SMC (,) (->) ([Int], [Int]) Int
     )
 
 pass :: String -> Bool -> IO ()

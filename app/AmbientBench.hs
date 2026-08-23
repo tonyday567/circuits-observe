@@ -1,12 +1,13 @@
--- | Benchmark the overhead of threading an ambient state wire through a Knot.
+-- | Benchmark the overhead of threading an ambient state wire through a trace.
 --
--- 'ambient' slides a state component past a circuit. For 'Knot (Lift body)',
--- the specialized 'ambientBy' path avoids a 'reify' interpreter pass. This
--- card measures whether that specialization is visible in time and allocation.
+-- 'strength' slides a state component past a circuit. This card measures
+-- whether that specialization is visible in time and allocation.
 module Main where
 
-import Circuit
+import Circuit hiding (base, eval)
 import Circuit.Meter.Time (Nanos, ticksN)
+import Circuit.Syntax (eval)
+import Circuit.Trace (base, yank)
 import Control.Category ((.))
 import Control.DeepSeq (NFData, force)
 import Numeric (showFFloat)
@@ -24,11 +25,11 @@ body (prev, ()) =
 
 -- | Direct knot.
 direct :: () -> [Int]
-direct = run (Knot body)
+direct = eval (yank (base body))
 
 -- | Ambient-threaded knot with a String label riding alongside.
 ambiented :: (String, ()) -> (String, [Int])
-ambiented = run (ambient (Knot body))
+ambiented = strength (eval (yank (base body)))
 
 -- ---------------------------------------------------------------------------
 -- Reporting

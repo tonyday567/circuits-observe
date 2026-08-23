@@ -2,13 +2,13 @@
 --
 -- 'Hyper' is the coinductive counterpart to the inductive 'Trace'. This card
 -- measures the cost of encoding a 'Trace' into 'Hyper', observing it back as a
--- function, flattening it back to 'Trace', and tying a self-referential loop
--- with 'runHyper'.
+-- function, and tying a self-referential loop with 'runHyper'.
 module Main where
 
-import Circuit hiding (Loop (Lift))
+import Circuit hiding (base, eval)
 import Circuit.Category (id, (.))
-import Circuit.Loop qualified as Loop
+import Circuit.Syntax (eval)
+import Circuit.Trace (base)
 import PerfCircuits.Helpers (benchBoth, report)
 import Prelude hiding (id, (.))
 
@@ -17,22 +17,22 @@ import Prelude hiding (id, (.))
 -- ---------------------------------------------------------------------------
 
 -- | Build a long Trace (,) (->) from a list of offsets.
-traceChain :: [Int] -> Loop.Loop (,) (->) Int Int
-traceChain = foldr (\i c -> Loop.Lift (+ i) . c) id
+traceChain :: [Int] -> Trace (,) (->) Int Int
+traceChain = foldr (\i c -> base (+ i) . c) id
 
 -- | Build a long Hyper directly from a list of offsets.
 hyperChain :: [Int] -> Hyper Int Int
 hyperChain = foldr (\i c -> lift (+ i) . c) id
 
 -- | Fibonacci stream encoded from a Trace lazy knot.
-fibTrace :: Int -> Loop.Loop (,) (->) () [Int]
-fibTrace n = Knot $ \ ~(prev, ()) ->
+fibTrace :: Int -> Trace (,) (->) () [Int]
+fibTrace n = yank $ base $ \ ~(prev, ()) ->
   let fibs = 1 : 2 : zipWith (+) prev (drop 1 prev)
    in (fibs, take n fibs)
 
 -- | A trivial self-loop used to measure 'runHyper' knot-tying overhead.
 runHyperConst :: Hyper Int Int
-runHyperConst = HyperF $ const 42
+runHyperConst = HyperA $ const 42
 
 -- ---------------------------------------------------------------------------
 -- Main
@@ -47,7 +47,7 @@ main = do
   putStrLn $ "hyper benchmark: chain of " <> show n <> " additions"
 
   let t = traceChain offsets
-  (_, ws1) <- benchBoth (run t) input
+  (_, ws1) <- benchBoth (eval t) input
   report "Trace (,) (->) chain        " ws1
 
   let h = encode t
@@ -57,13 +57,9 @@ main = do
   (_, ws3) <- benchBoth (observe (hyperChain offsets)) input
   report "direct Hyper chain          " ws3
 
-  let flat = flatten h
-  (_, ws4) <- benchBoth (run flat) input
-  report "flatten Hyper -> Trace      " ws4
-
   putStrLn "\nhyper benchmark: recursive stream and self-loop"
-  (_, ws5) <- benchBoth (observe (encode (fibTrace 10000))) ()
-  report "observe (encode fibTrace)   " ws5
+  (_, ws4) <- benchBoth (observe (encode (fibTrace 10000))) ()
+  report "observe (encode fibTrace)   " ws4
 
-  (_, ws6) <- benchBoth (const (runHyper runHyperConst)) ()
-  report "runHyper constant loop      " ws6
+  (_, ws5) <- benchBoth (const (runHyper runHyperConst)) ()
+  report "runHyper constant loop      " ws5

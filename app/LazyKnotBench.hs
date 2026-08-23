@@ -4,8 +4,9 @@
 -- the cost of that knot-tying against a hand-written recursive equivalent.
 module Main where
 
-import Circuit
-import Circuit.Loop qualified as Loop
+import Circuit hiding (base, eval)
+import Circuit.Syntax (eval)
+import Circuit.Trace (base)
 import PerfCircuits.Helpers (benchBoth, report)
 import Prelude
 
@@ -14,12 +15,13 @@ import Prelude
 -- ---------------------------------------------------------------------------
 
 -- | Produce the first @n@ Fibonacci numbers using a 'Trace (,) (->)' knot.
-fibCircuit :: Int -> Loop.Loop (,) (->) () [Int]
+fibCircuit :: Int -> Trace (,) (->) () [Int]
 fibCircuit n =
-  Knot $
-    \ ~(prev, ()) ->
-      let fibs = 1 : 2 : zipWith (+) prev (drop 1 prev)
-       in (fibs, take n fibs)
+  yank $
+    base $
+      \ ~(prev, ()) ->
+        let fibs = 1 : 2 : zipWith (+) prev (drop 1 prev)
+         in (fibs, take n fibs)
 
 -- | Hand-written equivalent: an infinite stream tied with a recursive let.
 fibDirect :: Int -> [Int]
@@ -35,7 +37,7 @@ main :: IO ()
 main = do
   let n = 10000
   putStrLn $ "lazy-knot benchmark: first " <> show n <> " Fibonacci numbers"
-  (_, wsKnot) <- benchBoth (run . fibCircuit) n
+  (_, wsKnot) <- benchBoth (eval . fibCircuit) n
   report "Trace (,) (->) knot" wsKnot
   (_, wsDirect) <- benchBoth fibDirect n
   report "direct recursive let" wsDirect

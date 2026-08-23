@@ -4,6 +4,10 @@ Historical card. The original `app/CoreTest.hs` checked whether GHC could
 eliminate the `reify` call inside `ambientBy` for the common `Knot (Lift body)`
 case.
 
+> Note: `ambient`, `ambientBy`, `reify`, `Knot`, and `Lift` were removed in the
+> circuits refactor. The current API uses `strength` for state threading and
+> `yank` / `base` from `Circuit.Trace` for lazy knots.
+
 ## The question
 
 `ambientBy` routes state through a circuit. For `Knot (Lift body)`, the body is

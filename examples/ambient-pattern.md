@@ -4,6 +4,10 @@ Historical card. The original `app/AmbientBench.hs`, `VerifyAmbient.hs`, and
 `FmapBreaks.hs` explored why `ambient` needs the braid and why `fmap` alone
 breaks the loop.
 
+> Note: `ambient`, `Knot`, `Lift`, and `reify` were removed in the circuits
+> refactor. The current API threads a state wire with `strength` and builds
+> lazy knots with `yank` / `base` from `Circuit.Trace`.
+
 ## Correctness: ambient vs fmap
 
 `ambient = br . fmap body . br` threads a state wire through a `Knot`. Using

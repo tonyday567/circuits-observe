@@ -13,12 +13,13 @@ encoding using `circuits-meter` and Criterion.
 ## Conversion paths
 
 ```haskell
-encodeFree :: Free (->) a b -> Hyper a b
-encode      :: Trace (,) (->) a b -> Hyper a b
-flatten     :: Hyper a b -> Trace (,) (->) a b
-observe     :: Hyper a b -> (a -> b)
-runHyper    :: Hyper a a -> a
+bind Circuit.Hyper.lift :: Free (->) a b -> Hyper a b
+encode                   :: Trace (,) (->) a b -> Hyper a b
+observe                  :: Hyper a b -> (a -> b)
+runHyper                 :: Hyper a a -> a
 ```
+
+Note: `flatten :: Hyper a b -> Trace (,) (->) a b` was removed in the refactor.
 
 ## Old benchmark shape
 

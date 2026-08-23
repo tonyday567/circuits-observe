@@ -1,4 +1,4 @@
--- | Benchmark delimited continuations: Traced Either (Kleisli IO) vs Traced Either (->).
+-- | Benchmark delimited continuations: Traced Either (K IO) vs Traced Either (->).
 --
 -- The IO instance of 'Traced Either' uses GHC's delimited-continuation primops
 -- (prompt#/control0#) to implement constant-stack iteration. This card compares
@@ -6,7 +6,7 @@
 module Main where
 
 import Circuit
-import Control.Arrow (Kleisli (..))
+import Circuit.Category (K (..), runK)
 import PerfCircuits.Helpers (benchBoth, benchBothIO, report)
 import Prelude
 
@@ -22,7 +22,7 @@ stepPure n
   where
     limit = 100000
 
--- | Kleisli IO Either-loop body: same logic, wrapped in IO.
+-- | K IO Either-loop body: same logic, wrapped in IO.
 stepIO :: Int -> IO (Either Int Int)
 stepIO n
   | n < limit = pure (Left (n + 1))
@@ -36,7 +36,7 @@ countPure = trace (either stepPure stepPure)
 
 -- | IO traced loop using delimited continuations.
 countIO :: Int -> IO Int
-countIO = runKleisli (trace (Kleisli body))
+countIO = runK (trace (K body))
   where
     body (Left n) = stepIO n
     body (Right n) = stepIO n
@@ -51,4 +51,4 @@ main = do
   (_, wsPure) <- benchBoth countPure (0 :: Int)
   report "Traced Either (->)        " wsPure
   (_, wsIO) <- benchBothIO countIO (0 :: Int)
-  report "Traced Either (Kleisli IO)" wsIO
+  report "Traced Either (K IO)      " wsIO

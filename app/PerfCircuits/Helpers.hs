@@ -28,13 +28,13 @@ module PerfCircuits.Helpers
   )
 where
 
-import Circuit
+import Circuit hiding (eval)
+import Circuit.Category (K (..), runK, (.))
 import Circuit.Meter (Meter, both)
 import Circuit.Meter.Space (Bytes, allocX)
 import Circuit.Meter.Stopwatch
 import Circuit.Meter.Time (Nanos, timeX)
-import Control.Arrow (Kleisli (..))
-import Circuit.Category ((.), (.>))
+import Circuit.Syntax (eval)
 import Control.DeepSeq (NFData, force)
 import Control.Exception (evaluate)
 import Data.Map.Strict qualified as Map
@@ -81,38 +81,38 @@ summarizeAvg n ws = fmtRate (totalTime ws `div` fromIntegral n) (totalAlloc ws `
 -- Benchmark runners
 -- ---------------------------------------------------------------------------
 
-meterBoth :: Meter (Kleisli IO) (Nanos, Bytes) (Nanos, Bytes)
+meterBoth :: Meter (K IO) (Nanos, Bytes) (Nanos, Bytes)
 meterBoth = both timeX allocX
 
 -- | Benchmark a pure function once, forcing result to NF.
 benchBoth :: (NFData b) => (a -> b) -> a -> IO (b, Watches (Nanos, Bytes) (Nanos, Bytes))
-benchBoth f x = runKleisli (run pipeline) (f, x)
+benchBoth f x = runK (eval pipeline) (f, x)
   where
     pipeline =
       start meterBoth "total"
-        .> carry (Kleisli (\(g, y) -> evaluate (force (g y))))
+        .> carry (K (\(g, y) -> evaluate (force (g y))))
         .> stop meterBoth "total"
 
 -- | Benchmark an IO action once, forcing result to NF.
 benchBothIO :: (NFData b) => (a -> IO b) -> a -> IO (b, Watches (Nanos, Bytes) (Nanos, Bytes))
-benchBothIO f x = runKleisli (run pipeline) (f, x)
+benchBothIO f x = runK (eval pipeline) (f, x)
   where
     pipeline =
       start meterBoth "total"
-        .> carry (Kleisli (\(g, y) -> g y >>= evaluate . force))
+        .> carry (K (\(g, y) -> g y >>= evaluate . force))
         .> stop meterBoth "total"
 
 -- | Benchmark a pure function @n@ times, recording total time + allocation.
 benchBothN :: (NFData b) => Int -> (a -> b) -> a -> IO (b, Watches (Nanos, Bytes) (Nanos, Bytes))
-benchBothN n f x = runKleisli (run pipeline) (f, x)
+benchBothN n f x = runK (eval pipeline) (f, x)
   where
-    pipeline = meterItN n meterBoth "total" (Kleisli (\(g, y) -> evaluate (force (g y))))
+    pipeline = meterItN n meterBoth "total" (K (\(g, y) -> evaluate (force (g y))))
 
 -- | Benchmark an IO action @n@ times, recording total time + allocation.
 benchBothNIO :: (NFData b) => Int -> (a -> IO b) -> a -> IO (b, Watches (Nanos, Bytes) (Nanos, Bytes))
-benchBothNIO n f x = runKleisli (run pipeline) (f, x)
+benchBothNIO n f x = runK (eval pipeline) (f, x)
   where
-    pipeline = meterItN n meterBoth "total" (Kleisli (\(g, y) -> g y >>= evaluate . force))
+    pipeline = meterItN n meterBoth "total" (K (\(g, y) -> g y >>= evaluate . force))
 
 -- ---------------------------------------------------------------------------
 -- Reporting

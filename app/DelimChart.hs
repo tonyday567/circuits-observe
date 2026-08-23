@@ -1,15 +1,15 @@
--- | Chart the Traced Either trade-off: pure recursion vs Kleisli IO delimited
+-- | Chart the Traced Either trade-off: pure recursion vs K IO delimited
 -- continuations across iteration counts. Outputs CSV data and a simple SVG line
 -- chart so we can see where the cost actually lives.
 module Main where
 
-import Circuit
+import Circuit hiding (eval)
+import Circuit.Category (K (..), runK, (.))
 import Circuit.Meter (Meter, both)
 import Circuit.Meter.Space (Bytes, allocX)
 import Circuit.Meter.Stopwatch (meterItN)
 import Circuit.Meter.Time (Nanos, timeX)
-import Control.Arrow (Kleisli (..))
-import Control.Category ((.))
+import Circuit.Syntax (eval)
 import Control.DeepSeq (force)
 import Control.Exception (evaluate)
 import Data.Bifunctor (bimap)
@@ -37,7 +37,7 @@ stepIO limit n
   | otherwise = pure (Right n)
 
 countIO :: Int -> Int -> IO Int
-countIO limit = runKleisli (trace (Kleisli body))
+countIO limit = runK (trace (K body))
   where
     body (Left n) = stepIO limit n
     body (Right n) = stepIO limit n
@@ -47,24 +47,24 @@ countIO limit = runKleisli (trace (Kleisli body))
 -- Measurement
 -- ---------------------------------------------------------------------------
 
-meterBoth :: Meter (Kleisli IO) (Nanos, Bytes) (Nanos, Bytes)
+meterBoth :: Meter (K IO) (Nanos, Bytes) (Nanos, Bytes)
 meterBoth = both timeX allocX
 
 -- | Time and allocation for the pure recursive loop.
 benchPure :: Int -> IO (Nanos, Bytes)
 benchPure limit = do
-  (_, ws) <- runKleisli (run pipeline) (countPure limit, 0)
+  (_, ws) <- runK (eval pipeline) (countPure limit, 0)
   pure (totalTime ws, totalAlloc ws)
   where
-    pipeline = meterItN 100 meterBoth "total" (Kleisli (\(g, n) -> evaluate (force (g n))))
+    pipeline = meterItN 100 meterBoth "total" (K (\(g, n) -> evaluate (force (g n))))
 
--- | Time and allocation for the Kleisli IO delimited-continuation loop.
+-- | Time and allocation for the K IO delimited-continuation loop.
 benchIO :: Int -> IO (Nanos, Bytes)
 benchIO limit = do
-  (_, ws) <- runKleisli (run pipeline) (countIO limit, 0)
+  (_, ws) <- runK (eval pipeline) (countIO limit, 0)
   pure (totalTime ws, totalAlloc ws)
   where
-    pipeline = meterItN 100 meterBoth "total" (Kleisli (\(g, n) -> g n >>= evaluate . force))
+    pipeline = meterItN 100 meterBoth "total" (K (\(g, n) -> g n >>= evaluate . force))
 
 sizes :: [Int]
 sizes = [1000, 5000, 10000, 20000, 50000, 100000]
@@ -273,7 +273,7 @@ main = do
       fmtLogValue
       fmtLogValue
       [ Series "Traced Either (->)" "#2980b9" pureTime,
-        Series "Traced Either (Kleisli IO)" "#d35400" ioTime
+        Series "Traced Either (K IO)" "#d35400" ioTime
       ]
       (map fst pureTime <> map fst ioTime)
       (map snd pureTime <> map snd ioTime)
@@ -286,7 +286,7 @@ main = do
       fmtLogValue
       fmtLinearValue
       [ Series "Traced Either (->)" "#2980b9" pureAlloc,
-        Series "Traced Either (Kleisli IO)" "#d35400" ioAlloc
+        Series "Traced Either (K IO)" "#d35400" ioAlloc
       ]
       (map fst pureAlloc <> map fst ioAlloc)
       (map snd pureAlloc <> map snd ioAlloc)

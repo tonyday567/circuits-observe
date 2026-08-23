@@ -30,6 +30,7 @@ bench name f x = do
 
 ## Lesson
 
-`ambient` is free only when it actually moves mutable state. For read-only
-state, threading the value through the feedback channel is faster than the
-braid pass-through.
+`ambient` (now removed) was free only when it actually moved mutable state.
+For read-only state, threading the value through the feedback channel was
+faster than the braid pass-through. The current API uses `strength` for state
+threading.

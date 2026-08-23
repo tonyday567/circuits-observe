@@ -2,3 +2,4 @@ dist-newstyle/
 *.ghc.environment.*
 .stack-work/
 .DS_Store
+cabal.project.local

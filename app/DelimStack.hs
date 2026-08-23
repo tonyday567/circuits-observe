@@ -1,15 +1,14 @@
 -- | Sanity-check the stack behaviour of the two Traced Either instances.
 --
--- Both implementations compile the counting loop to a tail-recursive jump, so
--- neither grows stack with iteration count. Run with a small stack to confirm
--- both survive:
+-- The K IO implementation uses delimited-continuation primops for constant-stack
+-- iteration, while the pure (->) instance builds stack. Run with a small stack to
+-- confirm both survive:
 --
 --   cabal run delim-stack -- +RTS -K8k -RTS
 module Main where
 
 import Circuit
-import Control.Arrow (Kleisli (..))
-import Control.Category ((.))
+import Circuit.Category (K (..), runK, (.))
 import Control.DeepSeq (force)
 import Control.Exception (SomeException, evaluate, try)
 import Prelude hiding (id, (.))
@@ -32,7 +31,7 @@ stepIO limit n
   | otherwise = pure (Right n)
 
 countIO :: Int -> Int -> IO Int
-countIO limit = runKleisli (trace (Kleisli body))
+countIO limit = runK (trace (K body))
   where
     body (Left n) = stepIO limit n
     body (Right n) = stepIO limit n
@@ -53,4 +52,4 @@ main = do
   let n = 500000
   putStrLn $ "delim-stack: counting to " <> show n <> " under the process stack limit\n"
   trial "Traced Either (->)        " n (pure (countPure n 0))
-  trial "Traced Either (Kleisli IO)" n (countIO n 0)
+  trial "Traced Either (K IO)        " n (countIO n 0)

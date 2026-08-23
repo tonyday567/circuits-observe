@@ -21,7 +21,7 @@ instance NFData I where
 
 -- | Direct function composition: the baseline.
 baseline :: Int -> (Int -> Int)
-baseline n = go n
+baseline = go
   where
     go 0 = id
     go k = (+ 1) . go (k - 1)
@@ -29,7 +29,7 @@ baseline n = go n
 
 -- | Build a free-category expression of the same shape.
 freeChain :: Int -> Free (->) I I
-freeChain n = go n
+freeChain = go
   where
     go 0 = Lift id
     go k = Lift (I . (+ 1) . unI) . go (k - 1)
