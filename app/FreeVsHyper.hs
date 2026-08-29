@@ -21,7 +21,7 @@ import Prelude hiding (id, (.))
 -- ---------------------------------------------------------------------------
 
 buildFree :: [Int] -> Free (->) Int Int
-buildFree = foldr (\i c -> Lift (+ i) . c) id
+buildFree = foldr (\i c -> FreeLift (+ i) . c) id
 
 buildTrace :: [Int] -> Trace (,) (->) Int Int
 buildTrace = foldr (\i c -> base (+ i) . c) id

@@ -31,8 +31,8 @@ baseline = go
 freeChain :: Int -> Free (->) I I
 freeChain = go
   where
-    go 0 = Lift id
-    go k = Lift (I . (+ 1) . unI) . go (k - 1)
+    go 0 = FreeLift id
+    go k = FreeLift (I . (+ 1) . unI) . go (k - 1)
 {-# NOINLINE freeChain #-}
 
 -- | A single freeze/interpretation step, timed.
@@ -59,8 +59,8 @@ observeBuild = do
   putStrLn $ "  build n=10000: " ++ show t ++ " ns, expr depth " ++ show d
   where
     depth :: Free (->) a b -> Int
-    depth (Lift _) = 1
-    depth (Compose g f) = 1 + max (depth g) (depth f)
+    depth (FreeLift _) = 1
+    depth (FreeCompose g f) = 1 + max (depth g) (depth f)
     {-# NOINLINE depth #-}
 
 main :: IO ()

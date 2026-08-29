@@ -68,7 +68,7 @@ setupEnv500 = replicate 500 [1 .. 500]
 
 -- Lifters for our types
 liftF :: Int -> Free (->) Int Int
-liftF i = Lift (+ i)
+liftF i = FreeLift (+ i)
 
 main :: IO ()
 main =

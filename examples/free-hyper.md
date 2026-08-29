@@ -6,7 +6,7 @@ encoding using `circuits-meter` and Criterion.
 
 ## Representations
 
-- `Free (->)` — free category, two constructors (`Lift`, `Compose`).
+- `Free (->)` — free category, two constructors (`FreeLift`, `FreeCompose`).
 - `Trace (,) (->)` — free traced category, adds `Knot`.
 - `Hyper` — final coinductive encoding; feedback is structural in the type.
 
