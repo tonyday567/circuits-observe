@@ -6,7 +6,7 @@ module Main where
 
 import Circuit (Trace)
 import Circuit.Category (Category (..), K (..), runK, (.>))
-import Circuit.Channel (yank)
+import Circuit.Traced (yank)
 import Circuit.Hyper (Hyper, HyperA (..), base, baseK, invoke, lift, liftK, observe, observeK, push, pushK, runHyper)
 import Circuit.Meter (Meter (..))
 import Circuit.Meter.Time (Nanos, ticks, timeX)
