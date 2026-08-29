@@ -7,7 +7,7 @@ module Main where
 import Circuit hiding (base, eval)
 import Circuit.Meter.Time (Nanos, ticksN)
 import Circuit.Syntax (eval)
-import Circuit.Trace (base, yank)
+import Circuit.Trace (base)
 import Control.Category ((.))
 import Control.DeepSeq (NFData, force)
 import Numeric (showFFloat)
