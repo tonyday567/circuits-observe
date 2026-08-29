@@ -6,7 +6,7 @@ module Main where
 
 import Circuit (Trace)
 import Circuit.Category (Category (..), K (..), runK, (.>))
-import Circuit.Channel (trace)
+import Circuit.Channel (yank)
 import Circuit.Hyper (Hyper, HyperA (..), base, baseK, invoke, lift, liftK, observe, observeK, push, pushK, runHyper)
 import Circuit.Meter (Meter (..))
 import Circuit.Meter.Time (Nanos, ticks, timeX)
@@ -184,10 +184,10 @@ directCompose n = go n 0
     go i x = go (i - 1) (x + 1)
 {-# NOINLINE directCompose #-}
 
--- * Traced — lazy knot trace
+-- * Yank — lazy knot trace
 
 traceLazyKnot :: Int -> Int
-traceLazyKnot n = trace step () !! max 0 n
+traceLazyKnot n = yank step () !! max 0 n
   where
     step :: ([Int], ()) -> ([Int], [Int])
     step (ns, ()) = (0 : map (+ 1) ns, ns)
@@ -508,10 +508,10 @@ snippets =
     Snippet "hyperRun" "Hyper — runHyper lazy knot" snippetHyperRun,
     Snippet "directCompose" "direct — compose N functions (baseline)" snippetDirectCompose,
     -- circuits components
-    Snippet "traceLazyKnot" "Traced (,) — lazy knot trace" snippetTraceLazyKnot,
-    Snippet "directKnot" "Traced (,) — direct lazy knot (no trace)" snippetDirectKnot,
+    Snippet "traceLazyKnot" "Yank (,) — lazy knot trace" snippetTraceLazyKnot,
+    Snippet "directKnot" "Yank (,) — direct lazy knot (no yank)" snippetDirectKnot,
     Snippet "loopLift" "Trace — base + run round-trip" snippetLoopLift,
-    Snippet "loopKnot" "Trace — trace + run round-trip" snippetLoopKnot,
+    Snippet "loopKnot" "Trace — yank + run round-trip" snippetLoopKnot,
     Snippet "loopCompose" "Trace — compose N base with (.) and run" snippetLoopCompose,
     Snippet "netRoundTrip" "Net — enrich + melt round-trip" snippetNetRoundTrip,
     Snippet "layerCompose" "Layer — compose N with .> and run" snippetLayerCompose,
@@ -530,7 +530,7 @@ snippets =
     Snippet "wordsDirect" "direct — open/read/close IO" snippetWordsDirect,
     -- K IO
     Snippet "kLoopLift" "K IO — Trace base + run" snippetKLoopLift,
-    Snippet "kLoopKnot" "K IO — Trace trace + run (Either trace)" snippetKLoopKnot,
+    Snippet "kLoopKnot" "K IO — Trace yank + run (Either yank)" snippetKLoopKnot,
     Snippet "kHyperPush" "K IO — Hyper push chain" snippetKHyperPush,
     Snippet "kHyperCompose" "K IO — Hyper composition chain" snippetKHyperCompose,
     Snippet "kDirect" "K IO — manual bind loop (baseline)" snippetKDirect

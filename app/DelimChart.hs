@@ -1,4 +1,4 @@
--- | Chart the Traced Either trade-off: pure recursion vs K IO delimited
+-- | Chart the Yank Either trade-off: pure recursion vs K IO delimited
 -- continuations across iteration counts. Outputs CSV data and a simple SVG line
 -- chart so we can see where the cost actually lives.
 module Main where
@@ -28,7 +28,7 @@ stepPure limit n
   | otherwise = Right n
 
 countPure :: Int -> Int -> Int
-countPure limit = trace (either (stepPure limit) (stepPure limit))
+countPure limit = yank (either (stepPure limit) (stepPure limit))
 {-# NOINLINE countPure #-}
 
 stepIO :: Int -> Int -> IO (Either Int Int)
@@ -37,7 +37,7 @@ stepIO limit n
   | otherwise = pure (Right n)
 
 countIO :: Int -> Int -> IO Int
-countIO limit = runK (trace (K body))
+countIO limit = runK (yank (K body))
   where
     body (Left n) = stepIO limit n
     body (Right n) = stepIO limit n
@@ -272,8 +272,8 @@ main = do
       "ns / iter"
       fmtLogValue
       fmtLogValue
-      [ Series "Traced Either (->)" "#2980b9" pureTime,
-        Series "Traced Either (K IO)" "#d35400" ioTime
+      [ Series "Yank Either (->)" "#2980b9" pureTime,
+        Series "Yank Either (K IO)" "#d35400" ioTime
       ]
       (map fst pureTime <> map fst ioTime)
       (map snd pureTime <> map snd ioTime)
@@ -285,8 +285,8 @@ main = do
       "bytes / iter"
       fmtLogValue
       fmtLinearValue
-      [ Series "Traced Either (->)" "#2980b9" pureAlloc,
-        Series "Traced Either (K IO)" "#d35400" ioAlloc
+      [ Series "Yank Either (->)" "#2980b9" pureAlloc,
+        Series "Yank Either (K IO)" "#d35400" ioAlloc
       ]
       (map fst pureAlloc <> map fst ioAlloc)
       (map snd pureAlloc <> map snd ioAlloc)

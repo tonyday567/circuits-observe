@@ -25,11 +25,15 @@ body (prev, ()) =
 
 -- | Direct knot.
 direct :: () -> [Int]
-direct = eval (yank (base body))
+direct = eval knot
 
 -- | Ambient-threaded knot with a String label riding alongside.
 ambiented :: (String, ()) -> (String, [Int])
-ambiented = strength (eval (yank (base body)))
+ambiented = strength (eval knot)
+
+-- | Shared lazy-knot definition, pinned to the cartesian @(,)@ tensor.
+knot :: Trace (,) (->) () [Int]
+knot = yank (base body)
 
 -- ---------------------------------------------------------------------------
 -- Reporting
