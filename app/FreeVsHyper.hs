@@ -9,8 +9,7 @@
 -- executing it once.
 module Main where
 
-import Circuit hiding (eval)
-import Circuit.Category (id, (.))
+import Circuit hiding (eval, Lift)
 import Circuit.Hyper (lift)
 import Circuit.Layer (Free (..))
 import Circuit.Syntax (eval)

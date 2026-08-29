@@ -7,14 +7,14 @@ module Main where
 import Circuit (Trace)
 import Circuit.Category (Category (..), K (..), runK, (.>))
 import Circuit.Traced (yank)
-import Circuit.Hyper (Hyper, HyperA (..), base, baseK, invoke, lift, liftK, observe, observeK, push, pushK, runHyper)
+import Circuit.Hyper (Hyper, HyperA (..), baseHyper, baseK, invoke, lift, liftK, observe, observeK, push, pushK, runHyper)
 import Circuit.Meter (Meter (..))
 import Circuit.Meter.Time (Nanos, ticks, timeX)
 import Circuit.Net (Net, melt)
 import Circuit.Net qualified as Net
 import Circuit.Poles (HasDual (..), In (..), Out (..), Poles (..), close, open)
 import Circuit.Process (Process (..), fold, scan)
-import Circuit.Syntax (eval)
+import Circuit.Syntax (Syntax (Lift), eval)
 import Circuit.Trace qualified as T
 import Control.DeepSeq (NFData)
 import Control.Exception (IOException, catch, evaluate, try)
@@ -150,7 +150,7 @@ hyperRoundTrip n = go n 0
 {-# NOINLINE hyperRoundTrip #-}
 
 hyperPushChain :: Int -> Int
-hyperPushChain n = observe (go n (base 0)) n
+hyperPushChain n = observe (go n (baseHyper 0)) n
   where
     go 0 h = push (+ 1) h
     go i h = go (i - 1) (push (+ 1) h)
@@ -231,7 +231,7 @@ netRoundTrip :: Int -> Int
 netRoundTrip n = go n 0
   where
     go 0 acc = acc
-    go i acc = go (i - 1) (eval (melt (Net.lift (+ 1) :: Net (,) (->) Int Int) :: Trace (,) (->) Int Int) acc)
+    go i acc = go (i - 1) (eval (melt (Lift (+ 1) :: Net (,) (->) Int Int) :: Trace (,) (->) Int Int) acc)
 {-# NOINLINE netRoundTrip #-}
 
 -- * Layer — free construction interface

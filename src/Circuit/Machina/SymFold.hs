@@ -25,7 +25,7 @@ where
 import Circuit.Category (Category (..))
 import Circuit.SMC (SMC)
 import Circuit.SMC qualified as SMC
-import Circuit.Syntax (eval)
+import Circuit.Syntax (Syntax (Lift), eval)
 import Circuit.Tensor (Tensor (..))
 import Data.Monoid (Sum (..))
 import Prelude hiding (id, (.))
@@ -41,7 +41,7 @@ sequentialSum = foldl' (P.+) 0
 --   ([Int],[Int])  ─Par sum sum─►  (Int,Int)  ─(+)─►  Int
 -- @
 parSum2 :: SMC (,) (->) ([Int], [Int]) Int
-parSum2 = SMC.lift (P.uncurry (P.+)) . tensor (SMC.lift sequentialSum) (SMC.lift sequentialSum)
+parSum2 = Lift (P.uncurry (P.+)) . tensor (Lift sequentialSum) (Lift sequentialSum)
 
 -- | Evaluate the two-wire parallel fold.
 runParSum2 :: ([Int], [Int]) -> Int
@@ -89,10 +89,10 @@ parFoldN n xs =
 parFoldMap2 :: ([Int], [Int]) -> Int
 parFoldMap2 =
   eval
-    ( SMC.lift (\(Sum a, Sum b) -> a P.+ b)
+    ( Lift (\(Sum a, Sum b) -> a P.+ b)
         . tensor
-          (SMC.lift (foldMap Sum))
-          (SMC.lift (foldMap Sum)) ::
+          (Lift (foldMap Sum))
+          (Lift (foldMap Sum)) ::
         SMC (,) (->) ([Int], [Int]) Int
     )
 

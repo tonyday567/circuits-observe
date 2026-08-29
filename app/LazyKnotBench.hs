@@ -8,7 +8,7 @@ import Circuit hiding (base, eval)
 import Circuit.Syntax (eval)
 import Circuit.Trace (base)
 import PerfCircuits.Helpers (benchBoth, report)
-import Prelude
+import Prelude hiding (id, (.))
 
 -- ---------------------------------------------------------------------------
 -- Fibonacci stream via lazy knot
