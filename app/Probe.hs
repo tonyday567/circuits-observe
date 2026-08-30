@@ -214,7 +214,7 @@ loopKnot n = eval knot () !! max 0 n
     step :: ([Int], ()) -> ([Int], [Int])
     step (ns, ()) = (0 : map (+ 1) ns, ns)
     knot :: Trace (,) (->) () [Int]
-    knot = T.yank (T.base step)
+    knot = yank (T.base step)
 {-# NOINLINE loopKnot #-}
 
 loopCompose :: Int -> Int
@@ -307,7 +307,7 @@ wordsLoop n = withSystemTempFile "words-bench" $ \fp h -> do
     openf :: Trace t (K IO) FilePath Handle
     openf = T.base (K (`openFile` ReadMode))
     readAll :: Trace Either (K IO) Handle (Handle, [String])
-    readAll = T.yank (T.base (K step))
+    readAll = yank (T.base (K step))
       where
         step (Left (h, acc)) = do
           done <- hIsEOF h
@@ -351,7 +351,7 @@ kLoopKnot n = go n 0
     step :: Either (Int, ()) () -> IO (Either (Int, ()) Int)
     step (Right ()) = pure (Left (0, ()))
     step (Left (acc, ())) = pure (Right (acc + 1))
-    knot = T.yank (T.base (K step)) :: Trace Either (K IO) () Int
+    knot = yank (T.base (K step)) :: Trace Either (K IO) () Int
     go 0 acc = pure acc
     go i acc = runK (eval knot) () >>= go (i - 1)
 {-# NOINLINE kLoopKnot #-}
