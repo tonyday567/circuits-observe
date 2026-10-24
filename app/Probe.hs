@@ -262,12 +262,10 @@ directFold = foldl' (+) 0
 -- * Poles — channel pole benchmarks
 
 --
--- The substrate's bi-polar vocabulary (rank-2 'In'/'Out' ends, 'HasDual',
--- one-sided 'emit'/'commit' counits, 'open') was removed in circuits
--- ec9a282 "Delete the incumbent five". 'Poles' is now the memoryless
--- machine record: 'unclose' builds a unit pole from an arrow, 'close'
--- plugs it, and 'emit'/'commit' are its read/write legs. These snippets
--- measure that record's construction, plugging, and one-sided leg calls.
+-- 'Poles' is the memoryless machine record: 'unclose' builds a unit pole
+-- from an arrow, 'close' plugs it, and 'emit'/'commit' are its read/write
+-- legs. These snippets measure that record's construction, plugging, and
+-- one-sided leg calls.
 
 endsOpen :: Int -> Int
 endsOpen n = go n 0
