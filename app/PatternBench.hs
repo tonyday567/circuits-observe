@@ -1,8 +1,8 @@
--- | Irrefutable vs strict tuple patterns in the @(,)@ yank.
+-- | Irrefutable vs strict tuple patterns in the @(,)@ trace.
 --
--- The 'Yank (,) (->)' instance uses a lazy pattern:
+-- The 'Trace (,) (->)' instance uses a lazy pattern:
 --
--- > yank f b = let ~(a, c) = f (a, b) in c
+-- > trace f b = let ~(a, c) = f (a, b) in c
 --
 -- Without the tilde the recursive channel is forced before it is produced,
 -- causing a black hole for cyclic definitions. This card benchmarks the
@@ -17,7 +17,7 @@ import Numeric (showFFloat)
 -- Two knot-tying strategies
 -- ---------------------------------------------------------------------------
 
--- | Lazy irrefutable pattern: the standard 'Yank (,) (->)' behaviour.
+-- | Lazy irrefutable pattern: the standard 'Trace (,) (->)' behaviour.
 lazyKnot :: (([Int], ()) -> ([Int], [Int])) -> () -> [Int]
 lazyKnot f () = let ~(s, c) = f (s, ()) in c
 

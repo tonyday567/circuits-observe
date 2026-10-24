@@ -1,4 +1,4 @@
--- | Parallel fold ≡ sequential fold, serviced by 'Circuit.SMC'.
+-- | Parallel fold ≡ sequential fold, serviced by 'Circuit.Net.SMC'.
 --
 -- SubHask packages this as 'Partitionable' + @parallel@ (split container,
 -- monoid-hom each piece, monoid-combine). In the substrate the same law is a
@@ -23,10 +23,9 @@ module Circuit.Machina.SymFold
 where
 
 import Circuit.Category (Category (..))
-import Circuit.SMC (SMC)
-import Circuit.SMC qualified as SMC
+import Circuit.Net (SMC)
 import Circuit.Syntax (Syntax (Lift), eval)
-import Circuit.Tensor (Tensor (..))
+import Circuit.Tensor (SemiTensor (..))
 import Data.Monoid (Sum (..))
 import Prelude hiding (id, (.))
 import Prelude qualified as P

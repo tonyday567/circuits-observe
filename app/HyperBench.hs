@@ -1,14 +1,13 @@
 -- | Benchmark the Hyper final encoding: construction, observation, and loop tying.
 --
--- 'Hyper' is the coinductive counterpart to the inductive 'Trace'. This card
--- measures the cost of encoding a 'Trace' into 'Hyper', observing it back as a
+-- 'Hyper' is the coinductive counterpart to the inductive 'FreeTrace'. This card
+-- measures the cost of encoding a 'FreeTrace' into 'Hyper', observing it back as a
 -- function, and tying a self-referential loop with 'runHyper'.
 module Main where
 
-import Circuit hiding (base, eval)
+import Circuit hiding (eval)
 import Circuit.Category (id, (.))
 import Circuit.Syntax (eval)
-import Circuit.Trace (base)
 import PerfCircuits.Helpers (benchBoth, report)
 import Prelude hiding (id, (.))
 
@@ -16,17 +15,17 @@ import Prelude hiding (id, (.))
 -- Workload: a left-folded chain of additions
 -- ---------------------------------------------------------------------------
 
--- | Build a long Trace (,) (->) from a list of offsets.
-traceChain :: [Int] -> Trace (,) (->) Int Int
-traceChain = foldr (\i c -> base (+ i) . c) id
+-- | Build a long FreeTrace (,) (->) from a list of offsets.
+traceChain :: [Int] -> FreeTrace (,) (->) Int Int
+traceChain = foldr (\i c -> Lift (+ i) . c) id
 
 -- | Build a long Hyper directly from a list of offsets.
 hyperChain :: [Int] -> Hyper Int Int
 hyperChain = foldr (\i c -> lift (+ i) . c) id
 
--- | Fibonacci stream encoded from a Trace lazy knot.
-fibTrace :: Int -> Trace (,) (->) () [Int]
-fibTrace n = yank $ base $ \ ~(prev, ()) ->
+-- | Fibonacci stream encoded from a FreeTrace lazy knot.
+fibTrace :: Int -> FreeTrace (,) (->) () [Int]
+fibTrace n = trace $ Lift $ \ ~(prev, ()) ->
   let fibs = 1 : 2 : zipWith (+) prev (drop 1 prev)
    in (fibs, take n fibs)
 
@@ -48,11 +47,11 @@ main = do
 
   let t = traceChain offsets
   (_, ws1) <- benchBoth (eval t) input
-  report "Trace (,) (->) chain        " ws1
+  report "FreeTrace (,) (->) chain     " ws1
 
   let h = encode t
   (_, ws2) <- benchBoth (observe h) input
-  report "encode Trace -> Hyper       " ws2
+  report "encode FreeTrace -> Hyper    " ws2
 
   (_, ws3) <- benchBoth (observe (hyperChain offsets)) input
   report "direct Hyper chain          " ws3

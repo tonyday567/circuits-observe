@@ -5,8 +5,9 @@
 module Main where
 
 import Circuit (observe, run)
+import Circuit.Category qualified as Circ
 import Circuit.Hyper (lift)
-import Circuit.Layer (Free (..), bind)
+import Circuit.Syntax (Free (..), bind)
 import Control.Category
 import Control.Category.Free
 import Criterion
@@ -53,12 +54,20 @@ fromListM f iss =
     id
     (zip iss (cycle [True, False]))
 
--- Construction patterns for Free (->) (,): same logic, different type
+-- Construction patterns for Free (->) (,): same logic, different type.
+-- The substrate's 'Free' is a category in 'Circuit.Category', not
+-- 'Control.Category' (the oracle's class), so composition is bound locally.
 fromListRFree :: (Int -> Free (->) Int Int) -> [[Int]] -> Free (->) Int Int
-fromListRFree f = foldr (\is c -> foldr (\i c' -> f i . c') id is . c) id
+fromListRFree f = foldr (\is c -> foldr (\i c' -> f i .%. c') unit is .%. c) unit
+  where
+    (.%.) = (Circ..)
+    unit = Circ.id
 
 fromListLFree :: (Int -> Free (->) Int Int) -> [[Int]] -> Free (->) Int Int
-fromListLFree f = foldl' (\c is -> c . foldl' (\c' i -> c' . f i) id is) id
+fromListLFree f = foldl' (\c is -> c .%. foldl' (\c' i -> c' .%. f i) unit is) unit
+  where
+    (.%.) = (Circ..)
+    unit = Circ.id
 
 -- Environments
 setupEnv100, setupEnv250, setupEnv500 :: [[Int]]

@@ -7,8 +7,8 @@
 module Main where
 
 import Circuit.Category (Category (..))
-import Circuit.Layer (Free (..), freeze)
 import Circuit.Meter.Time (tick, ticksN)
+import Circuit.Syntax (Free (..), run)
 import Control.DeepSeq (NFData (..))
 import Prelude hiding (id, (.))
 
@@ -35,18 +35,18 @@ freeChain = go
     go k = FreeLift (I . (+ 1) . unI) . go (k - 1)
 {-# NOINLINE freeChain #-}
 
--- | A single freeze/interpretation step, timed.
+-- | A single run/interpretation step, timed.
 observeFreeze :: IO ()
 observeFreeze = do
-  putStrLn "-- freeze (interpret Free -> base arrow)"
-  (t, f) <- tick (freeze . freeChain) 1000
-  putStrLn $ "  freeze n=1000: " ++ show t ++ " ns, result " ++ show (f (I 0))
+  putStrLn "-- run (interpret Free -> base arrow)"
+  (t, f) <- tick (run . freeChain) 1000
+  putStrLn $ "  run n=1000: " ++ show t ++ " ns, result " ++ show (f (I 0))
 
 -- | Compare interpretation cost against direct composition.
 observeInterpretVsBaseline :: IO ()
 observeInterpretVsBaseline = do
   putStrLn "-- interpreted vs baseline"
-  (ti, fi) <- ticksN 100 (freeze . freeChain) 1000
+  (ti, fi) <- ticksN 100 (run . freeChain) 1000
   (tb, fb) <- ticksN 100 baseline 1000
   putStrLn $ "  interpreted n=1000: " ++ show ti ++ " ns/iter, result " ++ show (fi (I 0))
   putStrLn $ "  baseline    n=1000: " ++ show tb ++ " ns/iter, result " ++ show (fb 0)

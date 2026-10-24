@@ -4,10 +4,9 @@
 -- whether that specialization is visible in time and allocation.
 module Main where
 
-import Circuit hiding (base, eval)
+import Circuit hiding (eval)
 import Circuit.Meter.Time (Nanos, ticksN)
 import Circuit.Syntax (eval)
-import Circuit.Trace (base)
 import Control.DeepSeq (NFData, force)
 import Numeric (showFFloat)
 import Prelude hiding (id, (.))
@@ -31,8 +30,8 @@ ambiented :: (String, ()) -> (String, [Int])
 ambiented = strength (eval knot)
 
 -- | Shared lazy-knot definition, pinned to the cartesian @(,)@ tensor.
-knot :: Trace (,) (->) () [Int]
-knot = yank (base body)
+knot :: FreeTrace (,) (->) () [Int]
+knot = trace (Lift body)
 
 -- ---------------------------------------------------------------------------
 -- Reporting

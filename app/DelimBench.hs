@@ -1,6 +1,6 @@
--- | Benchmark delimited continuations: Yank Either (K IO) vs Yank Either (->).
+-- | Benchmark delimited continuations: Trace Either (K IO) vs Trace Either (->).
 --
--- The IO instance of 'Yank Either' uses GHC's delimited-continuation primops
+-- The IO instance of 'Trace Either' uses GHC's delimited-continuation primops
 -- (prompt#/control0#) to implement constant-stack iteration. This card compares
 -- that against the pure (->) instance.
 module Main where
@@ -30,13 +30,13 @@ stepIO n
   where
     limit = 100000
 
--- | Pure yank loop.
+-- | Pure trace loop.
 countPure :: Int -> Int
-countPure = yank (either stepPure stepPure)
+countPure = trace (either stepPure stepPure)
 
--- | IO yank loop using delimited continuations.
+-- | IO trace loop using delimited continuations.
 countIO :: Int -> IO Int
-countIO = runK (yank (K body))
+countIO = runK (trace (K body))
   where
     body (Left n) = stepIO n
     body (Right n) = stepIO n
@@ -49,6 +49,6 @@ main :: IO ()
 main = do
   putStrLn "delim benchmark: Either trace iteration (100k steps)"
   (_, wsPure) <- benchBoth countPure (0 :: Int)
-  report "Yank Either (->)        " wsPure
+  report "Trace Either (->)        " wsPure
   (_, wsIO) <- benchBothIO countIO (0 :: Int)
-  report "Yank Either (K IO)      " wsIO
+  report "Trace Either (K IO)      " wsIO

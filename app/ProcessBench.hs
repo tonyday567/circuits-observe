@@ -1,7 +1,7 @@
 -- | Benchmark Mealy-style state threading against a hand-rolled fold.
 --
 -- A Mealy machine is a stateful step @(s, a) -> (s, b)@. We model it locally
--- as a 'Trace (,) (->)' so we do not need the parser dependency, and compare
+-- as a 'FreeTrace (,) (->)' so we do not need the parser dependency, and compare
 -- running a composed circuit over a list with a direct strict fold.
 module Main where
 
@@ -15,8 +15,8 @@ import Prelude hiding (id, (.))
 -- Local Mealy machine
 -- ---------------------------------------------------------------------------
 
--- | A Mealy machine with explicit state, expressed as a Trace.
-newtype MealyC s a b = MealyC {unMealyC :: Trace (,) (->) (s, a) (s, b)}
+-- | A Mealy machine with explicit state, expressed as a FreeTrace.
+newtype MealyC s a b = MealyC {unMealyC :: FreeTrace (,) (->) (s, a) (s, b)}
 
 instance Category (MealyC s) where
   id = MealyC id
@@ -24,7 +24,7 @@ instance Category (MealyC s) where
 
 -- | Build a single-step Mealy machine.
 fromStep :: (s -> a -> s) -> (s -> b) -> MealyC s a b
-fromStep step extract = MealyC $ base $ \(s, a) -> let s' = step s a in (s', extract s')
+fromStep step extract = MealyC $ Lift $ \(s, a) -> let s' = step s a in (s', extract s')
 
 -- | Run a Mealy machine over a list, producing the final output.
 foldC :: MealyC s a b -> s -> [a] -> b
@@ -63,7 +63,7 @@ main = do
   putStrLn $ "mealy benchmark: running average over " <> show (length inputs) <> " inputs"
   let s0 = (0, 0) :: (Double, Int)
   (_, wsC) <- benchBoth (foldC avgStep s0) inputs
-  report "MealyC (Trace)            " wsC
+  report "MealyC (FreeTrace)         " wsC
   (_, wsD) <- benchBoth (foldDirect step extract s0) inputs
   report "hand-rolled strict fold   " wsD
   where

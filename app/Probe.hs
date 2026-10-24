@@ -4,18 +4,15 @@
 -- | Active probe: measure circuits constructs against golden baselines.
 module Main where
 
-import Circuit (Trace)
+import Circuit (FreeTrace)
 import Circuit.Category (Category (..), K (..), runK, (.>))
-import Circuit.Traced (yank)
 import Circuit.Hyper (Hyper, HyperA (..), baseHyper, baseK, invoke, lift, liftK, observe, observeK, push, pushK, runHyper)
+import Circuit.Machine (Poles (..), close, fold, moore, scan, unclose)
 import Circuit.Meter (Meter (..))
 import Circuit.Meter.Time (Nanos, ticks, timeX)
 import Circuit.Net (Net, melt)
-import Circuit.Net qualified as Net
-import Circuit.Poles (HasDual (..), In (..), Out (..), Poles (..), close, open)
-import Circuit.Process (Process (..), fold, scan)
 import Circuit.Syntax (Syntax (Lift), eval)
-import Circuit.Trace qualified as T
+import Circuit.Traced (trace)
 import Control.DeepSeq (NFData)
 import Control.Exception (IOException, catch, evaluate, try)
 import Control.Monad (replicateM, replicateM_, void, when)
@@ -129,10 +126,10 @@ measurePure q runs f len = do
 
 -- | Measure an IO action @runs@ times, return quantile.
 measureIO :: Double -> Int -> IO a -> IO Nanos
-measureIO q runs action = do
+measureIO q runs act = do
   ts <- replicateM runs $ do
     t0 <- runK (start timeX) ()
-    _ <- action
+    _ <- act
     runK (stop timeX) t0
   pure (quantile q ts)
 
@@ -184,10 +181,10 @@ directCompose n = go n 0
     go i x = go (i - 1) (x + 1)
 {-# NOINLINE directCompose #-}
 
--- * Yank — lazy knot trace
+-- * Trace — lazy knot trace
 
 traceLazyKnot :: Int -> Int
-traceLazyKnot n = yank step () !! max 0 n
+traceLazyKnot n = trace step () !! max 0 n
   where
     step :: ([Int], ()) -> ([Int], [Int])
     step (ns, ()) = (0 : map (+ 1) ns, ns)
@@ -205,7 +202,7 @@ loopLift :: Int -> Int
 loopLift n = go n 0
   where
     go 0 acc = acc
-    go i acc = go (i - 1) (eval (T.base (+ 1) :: Trace (,) (->) Int Int) acc)
+    go i acc = go (i - 1) (eval (Lift (+ 1) :: FreeTrace (,) (->) Int Int) acc)
 {-# NOINLINE loopLift #-}
 
 loopKnot :: Int -> Int
@@ -213,16 +210,16 @@ loopKnot n = eval knot () !! max 0 n
   where
     step :: ([Int], ()) -> ([Int], [Int])
     step (ns, ()) = (0 : map (+ 1) ns, ns)
-    knot :: Trace (,) (->) () [Int]
-    knot = yank (T.base step)
+    knot :: FreeTrace (,) (->) () [Int]
+    knot = trace (Lift step)
 {-# NOINLINE loopKnot #-}
 
 loopCompose :: Int -> Int
-loopCompose n = eval (go n :: Trace (,) (->) Int Int) 0
+loopCompose n = eval (go n :: FreeTrace (,) (->) Int Int) 0
   where
-    go :: Int -> Trace (,) (->) Int Int
-    go 0 = T.base (+ 1)
-    go i = go (i - 1) . T.base (+ 1)
+    go :: Int -> FreeTrace (,) (->) Int Int
+    go 0 = Lift (+ 1)
+    go i = go (i - 1) . Lift (+ 1)
 {-# NOINLINE loopCompose #-}
 
 -- * Net — free traced PROP with bimonoid
@@ -231,27 +228,27 @@ netRoundTrip :: Int -> Int
 netRoundTrip n = go n 0
   where
     go 0 acc = acc
-    go i acc = go (i - 1) (eval (melt (Lift (+ 1) :: Net (,) (->) Int Int) :: Trace (,) (->) Int Int) acc)
+    go i acc = go (i - 1) (eval (melt (Lift (+ 1) :: Net (,) (->) Int Int) :: FreeTrace (,) (->) Int Int) acc)
 {-# NOINLINE netRoundTrip #-}
 
 -- * Layer — free construction interface
 
 layerCompose :: Int -> Int
-layerCompose n = eval (go n :: Trace (,) (->) Int Int) 0
+layerCompose n = eval (go n :: FreeTrace (,) (->) Int Int) 0
   where
-    go :: Int -> Trace (,) (->) Int Int
-    go 0 = T.base (+ 1)
-    go i = T.base (+ 1) .> go (i - 1)
+    go :: Int -> FreeTrace (,) (->) Int Int
+    go 0 = Lift (+ 1)
+    go i = Lift (+ 1) .> go (i - 1)
 {-# NOINLINE layerCompose #-}
 
--- * Process — Moore machine benchmarks
+-- * Moore — machine benchmarks
 
 processScan :: [Int] -> [Int]
-processScan = scan (Process id (+) id)
+processScan = scan (moore id (+) id)
 {-# NOINLINE processScan #-}
 
 processFold :: [Int] -> Maybe Int
-processFold = fold (Process id (+) id)
+processFold = fold (moore id (+) id)
 {-# NOINLINE processFold #-}
 
 directScan :: [Int] -> [Int]
@@ -264,35 +261,43 @@ directFold = foldl' (+) 0
 
 -- * Poles — channel pole benchmarks
 
+--
+-- The substrate's bi-polar vocabulary (rank-2 'In'/'Out' ends, 'HasDual',
+-- one-sided 'emit'/'commit' counits, 'open') was removed in circuits
+-- ec9a282 "Delete the incumbent five". 'Poles' is now the memoryless
+-- machine record: 'unclose' builds a unit pole from an arrow, 'close'
+-- plugs it, and 'emit'/'commit' are its read/write legs. These snippets
+-- measure that record's construction, plugging, and one-sided leg calls.
+
 endsOpen :: Int -> Int
 endsOpen n = go n 0
   where
     go 0 acc = acc
-    go i acc = let _ = open :: Poles (->) () () in go (i - 1) (acc + 1)
+    go i acc = let _ = unclose id :: Poles () (->) () () in go (i - 1) (acc + 1)
 {-# NOINLINE endsOpen #-}
 
 endsClose :: Int -> Int
 endsClose n = go n 0
   where
-    e = open :: Poles (->) () ()
+    e = unclose id :: Poles () (->) () ()
     go 0 acc = acc
-    go i acc = close (conjoint e) (companion e) () `seq` go (i - 1) (acc + 1)
+    go i acc = close e () `seq` go (i - 1) (acc + 1)
 {-# NOINLINE endsClose #-}
 
 endsEmit :: Int -> Int
 endsEmit n = go n 0
   where
-    e = open :: Poles (->) () ()
+    e = unclose id :: Poles () (->) () ()
     go 0 acc = acc
-    go i acc = emit (companion e) (conjoint e) () `seq` go (i - 1) (acc + 1)
+    go i acc = emit e () `seq` go (i - 1) (acc + 1)
 {-# NOINLINE endsEmit #-}
 
 endsCommit :: Int -> Int
 endsCommit n = go n 0
   where
-    e = open :: Poles (->) () ()
+    e = unclose id :: Poles () (->) () ()
     go 0 acc = acc
-    go i acc = commit (conjoint e) (companion e) () `seq` go (i - 1) (acc + 1)
+    go i acc = commit e () `seq` go (i - 1) (acc + 1)
 {-# NOINLINE endsCommit #-}
 
 -- * Words — resource acquisition and Either loop
@@ -304,10 +309,10 @@ wordsLoop n = withSystemTempFile "words-bench" $ \fp h -> do
   (_, acc) <- runK (eval pipeline) fp
   pure (length acc)
   where
-    openf :: Trace t (K IO) FilePath Handle
-    openf = T.base (K (`openFile` ReadMode))
-    readAll :: Trace Either (K IO) Handle (Handle, [String])
-    readAll = yank (T.base (K step))
+    openf :: FreeTrace t (K IO) FilePath Handle
+    openf = Lift (K (`openFile` ReadMode))
+    readAll :: FreeTrace Either (K IO) Handle (Handle, [String])
+    readAll = trace (Lift (K step))
       where
         step (Left (h, acc)) = do
           done <- hIsEOF h
@@ -317,8 +322,8 @@ wordsLoop n = withSystemTempFile "words-bench" $ \fp h -> do
               line <- hGetLine h
               pure (Left (h, line : acc))
         step (Right h) = pure (Left (h, []))
-    pipeline :: Trace Either (K IO) FilePath (Handle, [String])
-    pipeline = openf .> readAll .> T.base (K (\(h, acc) -> hClose h >> pure (h, acc)))
+    pipeline :: FreeTrace Either (K IO) FilePath (Handle, [String])
+    pipeline = openf .> readAll .> Lift (K (\(h, acc) -> hClose h >> pure (h, acc)))
 {-# NOINLINE wordsLoop #-}
 
 wordsDirect :: Int -> IO Int
@@ -342,7 +347,7 @@ kLoopLift :: Int -> IO Int
 kLoopLift n = go n 0
   where
     go 0 acc = pure acc
-    go i acc = runK (eval (T.base (K (pure . (+ 1))) :: Trace (,) (K IO) Int Int)) acc >>= go (i - 1)
+    go i acc = runK (eval (Lift (K (pure . (+ 1))) :: FreeTrace (,) (K IO) Int Int)) acc >>= go (i - 1)
 {-# NOINLINE kLoopLift #-}
 
 kLoopKnot :: Int -> IO Int
@@ -351,9 +356,9 @@ kLoopKnot n = go n 0
     step :: Either (Int, ()) () -> IO (Either (Int, ()) Int)
     step (Right ()) = pure (Left (0, ()))
     step (Left (acc, ())) = pure (Right (acc + 1))
-    knot = yank (T.base (K step)) :: Trace Either (K IO) () Int
+    knot = trace (Lift (K step)) :: FreeTrace Either (K IO) () Int
     go 0 acc = pure acc
-    go i acc = runK (eval knot) () >>= go (i - 1)
+    go i _ = runK (eval knot) () >>= go (i - 1)
 {-# NOINLINE kLoopKnot #-}
 
 kHyperPush :: Int -> IO Int
@@ -508,20 +513,20 @@ snippets =
     Snippet "hyperRun" "Hyper — runHyper lazy knot" snippetHyperRun,
     Snippet "directCompose" "direct — compose N functions (baseline)" snippetDirectCompose,
     -- circuits components
-    Snippet "traceLazyKnot" "Yank (,) — lazy knot trace" snippetTraceLazyKnot,
-    Snippet "directKnot" "Yank (,) — direct lazy knot (no yank)" snippetDirectKnot,
-    Snippet "loopLift" "Trace — base + run round-trip" snippetLoopLift,
-    Snippet "loopKnot" "Trace — yank + run round-trip" snippetLoopKnot,
-    Snippet "loopCompose" "Trace — compose N base with (.) and run" snippetLoopCompose,
-    Snippet "netRoundTrip" "Net — enrich + melt round-trip" snippetNetRoundTrip,
+    Snippet "traceLazyKnot" "Trace (,) — lazy knot trace" snippetTraceLazyKnot,
+    Snippet "directKnot" "Trace (,) — direct lazy knot (no trace)" snippetDirectKnot,
+    Snippet "loopLift" "Trace — Lift + run round-trip" snippetLoopLift,
+    Snippet "loopKnot" "Trace — trace + run round-trip" snippetLoopKnot,
+    Snippet "loopCompose" "Trace — compose N Lift with (.) and run" snippetLoopCompose,
+    Snippet "netRoundTrip" "Net — Lift + melt round-trip" snippetNetRoundTrip,
     Snippet "layerCompose" "Layer — compose N with .> and run" snippetLayerCompose,
-    -- Process
-    Snippet "processScan" "Process — scan (P id (+) id)" snippetProcessScan,
-    Snippet "processFold" "Process — fold (P id (+) id)" snippetProcessFold,
+    -- Moore
+    Snippet "processScan" "Moore — scan (moore id (+) id)" snippetProcessScan,
+    Snippet "processFold" "Moore — fold (moore id (+) id)" snippetProcessFold,
     Snippet "directScan" "direct — scanl' (+) 0" snippetDirectScan,
     Snippet "directFold" "direct — foldl' (+) 0" snippetDirectFold,
     -- Ends
-    Snippet "endsOpen" "Poles — open unit pair" snippetEndsOpen,
+    Snippet "endsOpen" "Poles — unclose unit pair" snippetEndsOpen,
     Snippet "endsClose" "Poles — close unit pair" snippetEndsClose,
     Snippet "endsEmit" "Poles — emit (one-sided)" snippetEndsEmit,
     Snippet "endsCommit" "Poles — commit (one-sided)" snippetEndsCommit,
@@ -529,8 +534,8 @@ snippets =
     Snippet "wordsLoop" "Words — Trace Either (K IO) read loop" snippetWordsLoop,
     Snippet "wordsDirect" "direct — open/read/close IO" snippetWordsDirect,
     -- K IO
-    Snippet "kLoopLift" "K IO — Trace base + run" snippetKLoopLift,
-    Snippet "kLoopKnot" "K IO — Trace yank + run (Either yank)" snippetKLoopKnot,
+    Snippet "kLoopLift" "K IO — Trace Lift + run" snippetKLoopLift,
+    Snippet "kLoopKnot" "K IO — Trace trace + run (Either trace)" snippetKLoopKnot,
     Snippet "kHyperPush" "K IO — Hyper push chain" snippetKHyperPush,
     Snippet "kHyperCompose" "K IO — Hyper composition chain" snippetKHyperCompose,
     Snippet "kDirect" "K IO — manual bind loop (baseline)" snippetKDirect

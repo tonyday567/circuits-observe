@@ -1,17 +1,15 @@
--- | Compare Free, Trace, and Hyper construction and execution.
+-- | Compare Free, FreeTrace, and Hyper construction and execution.
 --
 -- The three encodings represent the same computation:
 --   * 'Free (->)'   — free category (inductive, no loops).
---   * 'Trace (,) (->)' — free traced category (adds 'Knot').
+--   * 'FreeTrace (,) (->)' — free traced category (adds 'Knot').
 --   * 'Hyper'       — final coinductive encoding.
 --
 -- We measure both the cost of building a large chain and the cost of
 -- executing it once.
 module Main where
 
-import Circuit hiding (eval, Lift)
-import Circuit.Hyper (lift)
-import Circuit.Layer (Free (..))
+import Circuit hiding (eval)
 import Circuit.Syntax (eval)
 import PerfCircuits.Helpers (benchBoth, report)
 import Prelude hiding (id, (.))
@@ -23,8 +21,8 @@ import Prelude hiding (id, (.))
 buildFree :: [Int] -> Free (->) Int Int
 buildFree = foldr (\i c -> FreeLift (+ i) . c) id
 
-buildTrace :: [Int] -> Trace (,) (->) Int Int
-buildTrace = foldr (\i c -> base (+ i) . c) id
+buildTrace :: [Int] -> FreeTrace (,) (->) Int Int
+buildTrace = foldr (\i c -> Lift (+ i) . c) id
 
 buildHyper :: [Int] -> Hyper Int Int
 buildHyper = foldr (\i c -> lift (+ i) . c) id
@@ -46,7 +44,7 @@ main = do
   report "Free (->) build + run       " ws1
 
   (_, ws2) <- benchBoth (\is -> eval (buildTrace is) seedVal) offsets
-  report "Trace (,) build + run       " ws2
+  report "FreeTrace (,) build + run    " ws2
 
   (_, ws3) <- benchBoth (\is -> observe (buildHyper is) seedVal) offsets
   report "Hyper build + observe       " ws3
@@ -60,10 +58,10 @@ main = do
   report "Free prebuilt run           " ws4
 
   (_, ws5) <- benchBoth (eval t) seedVal
-  report "Trace prebuilt run          " ws5
+  report "FreeTrace prebuilt run       " ws5
 
   (_, ws6) <- benchBoth (observe h) seedVal
   report "Hyper prebuilt observe      " ws6
 
   (_, ws7) <- benchBoth (observe (encode t)) seedVal
-  report "Trace -> encode -> observe  " ws7
+  report "FreeTrace -> encode -> observe " ws7

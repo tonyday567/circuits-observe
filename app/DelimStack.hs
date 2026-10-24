@@ -1,4 +1,4 @@
--- | Sanity-check the stack behaviour of the two Yank Either instances.
+-- | Sanity-check the stack behaviour of the two Trace Either instances.
 --
 -- The K IO implementation uses delimited-continuation primops for constant-stack
 -- iteration, while the pure (->) instance builds stack. Run with a small stack to
@@ -23,7 +23,7 @@ stepPure limit n
   | otherwise = Right n
 
 countPure :: Int -> Int -> Int
-countPure limit = yank (either (stepPure limit) (stepPure limit))
+countPure limit = trace (either (stepPure limit) (stepPure limit))
 
 stepIO :: Int -> Int -> IO (Either Int Int)
 stepIO limit n
@@ -31,7 +31,7 @@ stepIO limit n
   | otherwise = pure (Right n)
 
 countIO :: Int -> Int -> IO Int
-countIO limit = runK (yank (K body))
+countIO limit = runK (trace (K body))
   where
     body (Left n) = stepIO limit n
     body (Right n) = stepIO limit n
@@ -51,5 +51,5 @@ main :: IO ()
 main = do
   let n = 500000
   putStrLn $ "delim-stack: counting to " <> show n <> " under the process stack limit\n"
-  trial "Yank Either (->)        " n (pure (countPure n 0))
-  trial "Yank Either (K IO)        " n (countIO n 0)
+  trial "Trace Either (->)        " n (pure (countPure n 0))
+  trial "Trace Either (K IO)        " n (countIO n 0)
