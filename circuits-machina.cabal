@@ -201,3 +201,67 @@ benchmark criterion-bench
     criterion >=1.6 && <1.7,
     deepseq >=1.5 && <1.6,
     free-category >=0.0.4.5 && <0.0.5,
+
+executable example-count
+  import: ghc-options-stanza
+  import: ghc2021-stanza
+  main-is: Example/Count.hs
+  hs-source-dirs: app
+  ghc-options: -O2 -rtsopts -main-is Example.Count
+  build-depends:
+    base >=4.18 && <5,
+    circuits >=0.3 && <0.5,
+    containers >=0.6 && <0.9,
+
+executable example-rle
+  import: ghc-options-stanza
+  import: ghc2021-stanza
+  main-is: Example/Rle.hs
+  hs-source-dirs: app
+  ghc-options: -O2 -rtsopts
+  build-depends:
+    base >=4.18 && <5,
+    circuits >=0.3 && <0.5,
+
+
+executable example-divmod
+  import: ghc-options-stanza
+  import: ghc2021-stanza
+  main-is: Example/DivMod.hs
+  hs-source-dirs: app
+  ghc-options: -O2 -rtsopts
+  build-depends:
+    base >=4.18 && <5,
+    circuits >=0.3 && <0.5,
+
+
+executable example-count-law
+  import: ghc-options-stanza
+  import: ghc2021-stanza
+  main-is: Example/CountLaw.hs
+  hs-source-dirs: app
+  other-modules: Example.Count
+  build-depends:
+    base >=4.18 && <5,
+    circuits >=0.3 && <0.5,
+    containers >=0.6 && <0.9,
+
+executable example-reach
+  import: ghc-options-stanza
+  import: ghc2021-stanza
+  main-is: Example/Reach.hs
+  hs-source-dirs: app
+  ghc-options: -O2 -rtsopts
+  build-depends:
+    base >=4.18 && <5,
+    circuits >=0.3 && <0.5,
+
+executable example-tail
+  import: ghc-options-stanza
+  import: ghc2021-stanza
+  main-is: Example/Tail.hs
+  hs-source-dirs: app
+  ghc-options: -O2 -rtsopts
+  build-depends:
+    base >=4.18 && <5,
+    circuits >=0.3 && <0.5,
