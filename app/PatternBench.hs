@@ -9,8 +9,9 @@
 -- difference on a definition that *can* survive strict matching.
 module Main where
 
-import Circuit.Meter.Time (Nanos, tick)
+import Circuit.Meter (Nanos, nShot, timeIO)
 import Control.DeepSeq (NFData, force)
+import Control.Exception (evaluate)
 import Numeric (showFFloat)
 
 -- ---------------------------------------------------------------------------
@@ -41,8 +42,10 @@ fmtMs n = showFFloat (Just 3) (fromIntegral n / 1_000_000 :: Double) "ms"
 
 bench :: (NFData b) => String -> (() -> b) -> IO ()
 bench name f = do
-  (ns, _) <- tick (force . f) ()
-  putStrLn $ name <> ": " <> fmtMs ns
+  result <- nShot 1 (timeIO (evaluate . force . f)) ()
+  case result of
+    Nothing -> error "pattern-bench: empty measurement"
+    Just (samples, _) -> putStrLn $ name <> ": " <> fmtMs (sum samples)
 
 -- ---------------------------------------------------------------------------
 -- Main

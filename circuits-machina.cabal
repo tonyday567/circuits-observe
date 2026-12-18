@@ -188,20 +188,6 @@ executable delim-chart
     containers >=0.6 && <0.9,
     deepseq >=1.5 && <1.6,
 
-benchmark criterion-bench
-  import: ghc-options-stanza
-  import: ghc2021-stanza
-  type: exitcode-stdio-1.0
-  main-is: bench/Main.hs
-  ghc-options: -O2 -rtsopts
-  build-depends:
-    base >=4.18 && <5,
-    circuits >=0.3 && <0.5,
-    circuits-meter >=0.1 && <0.2,
-    criterion >=1.6 && <1.7,
-    deepseq >=1.5 && <1.6,
-    free-category >=0.0.4.5 && <0.0.5,
-
 executable example-count
   import: ghc-options-stanza
   import: ghc2021-stanza

@@ -4,18 +4,13 @@
 module Main where
 
 import Circuit hiding (eval)
-import Circuit.Category (K (..), runK, (.))
-import Circuit.Meter (Meter, both)
-import Circuit.Meter.Space (Bytes, allocX)
-import Circuit.Meter.Stopwatch (meterItN)
-import Circuit.Meter.Time (Nanos, timeX)
-import Circuit.Syntax (eval)
+import Circuit.Meter (Bytes, Nanos, nShot, timeSpaceIO)
 import Control.DeepSeq (force)
 import Control.Exception (evaluate)
+import Control.Monad ((>=>))
 import Data.Bifunctor (bimap)
 import Data.List (intercalate)
 import Numeric (showFFloat, showGFloat)
-import PerfCircuits.Helpers (totalAlloc, totalTime)
 import Prelude hiding (id, (.))
 
 -- ---------------------------------------------------------------------------
@@ -47,24 +42,23 @@ countIO limit = runK (trace (K body))
 -- Measurement
 -- ---------------------------------------------------------------------------
 
-meterBoth :: Meter (K IO) (Nanos, Bytes) (Nanos, Bytes)
-meterBoth = both timeX allocX
-
--- | Time and allocation for the pure recursive loop.
+-- | Time and raw allocation for the pure recursive loop.
 benchPure :: Int -> IO (Nanos, Bytes)
 benchPure limit = do
-  (_, ws) <- runK (eval pipeline) (countPure limit, 0)
-  pure (totalTime ws, totalAlloc ws)
-  where
-    pipeline = meterItN 100 meterBoth "total" (K (\(g, n) -> evaluate (force (g n))))
+  let g = countPure limit
+  result <- nShot 100 (timeSpaceIO (evaluate . force . g)) 0
+  case result of
+    Nothing -> error "delim-chart: empty pure measurement"
+    Just (samples, _) -> pure (sum (map fst samples), sum (map snd samples))
 
--- | Time and allocation for the K IO delimited-continuation loop.
+-- | Time and raw allocation for the K IO delimited-continuation loop.
 benchIO :: Int -> IO (Nanos, Bytes)
 benchIO limit = do
-  (_, ws) <- runK (eval pipeline) (countIO limit, 0)
-  pure (totalTime ws, totalAlloc ws)
-  where
-    pipeline = meterItN 100 meterBoth "total" (K (\(g, n) -> g n >>= evaluate . force))
+  let g = countIO limit
+  result <- nShot 100 (timeSpaceIO (g >=> evaluate . force)) 0
+  case result of
+    Nothing -> error "delim-chart: empty IO measurement"
+    Just (samples, _) -> pure (sum (map fst samples), sum (map snd samples))
 
 sizes :: [Int]
 sizes = [1000, 5000, 10000, 20000, 50000, 100000]

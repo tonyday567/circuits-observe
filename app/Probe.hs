@@ -8,12 +8,10 @@ import Circuit (FreeTrace)
 import Circuit.Category (Category (..), K (..), runK, (.>))
 import Circuit.Hyper (Hyper, HyperA (..), baseHyper, baseK, invoke, lift, liftK, observe, observeK, push, pushK, runHyper)
 import Circuit.Machine (Poles (..), close, fold, moore, scan, unclose)
-import Circuit.Meter (Meter (..))
-import Circuit.Meter.Time (Nanos, ticks, timeX)
+import Circuit.Meter (Bracket (..), Nanos (..), clock, nShot, time, timeIO)
 import Circuit.Net (Net, melt)
 import Circuit.Syntax (Syntax (Lift), eval)
 import Circuit.Traced (trace)
-import Control.DeepSeq (NFData)
 import Control.Exception (IOException, catch, evaluate, try)
 import Control.Monad (replicateM, replicateM_, void, when)
 import Data.List (foldl', scanl', sort)
@@ -87,12 +85,15 @@ configP =
 goldenKey :: String -> Int -> Int -> String
 goldenKey name runs len = name ++ ":" ++ show runs ++ ":" ++ show len
 
+showNanos :: Nanos -> String
+showNanos = show . unNanos
+
 readGolden :: FilePath -> IO (Map.Map String Nanos)
 readGolden path = do
   contents <- readFile path
   let !m =
         Map.fromList
-          [ (k, read v)
+          [ (k, Nanos (read v))
           | line <- lines contents,
             not (null line),
             let (k, ' ' : v) = break (== ' ') line
@@ -105,7 +106,7 @@ readGoldenSafe path = readGolden path `catch` \(_ :: IOException) -> pure Map.em
 
 writeGolden :: FilePath -> Map.Map String Nanos -> IO ()
 writeGolden path m =
-  writeFile path (unlines [k ++ " " ++ show v | (k, v) <- Map.toAscList m])
+  writeFile path (unlines [k ++ " " ++ showNanos v | (k, v) <- Map.toAscList m])
 
 -- ---------------------------------------------------------------------------
 -- Measurement primitives (re-exported from circuits-meter)
@@ -119,19 +120,25 @@ quantile q xs =
    in sorted !! max 0 (min idx (length sorted - 1))
 
 -- | Measure a pure function @runs@ times at length @len@, return quantile.
-measurePure :: (NFData b) => Double -> Int -> (Int -> b) -> Int -> IO Nanos
+measurePure :: Double -> Int -> (Int -> b) -> Int -> IO Nanos
 measurePure q runs f len = do
-  (ts, _) <- ticks runs f len
-  pure (quantile q ts)
+  replicateM_ 100 (void (before clock))
+  results <- replicateM (max 1 runs) $ do
+    result <- nShot 1 (time f) len
+    case result of
+      Nothing -> error "measurePure: empty measurement"
+      Just samples -> pure samples
+  pure (quantile q (concatMap fst results))
 
 -- | Measure an IO action @runs@ times, return quantile.
 measureIO :: Double -> Int -> IO a -> IO Nanos
 measureIO q runs act = do
-  ts <- replicateM runs $ do
-    t0 <- runK (start timeX) ()
-    _ <- act
-    runK (stop timeX) t0
-  pure (quantile q ts)
+  results <- replicateM (max 1 runs) $ do
+    result <- nShot 1 (timeIO (\() -> act >>= evaluate)) ()
+    case result of
+      Nothing -> error "measureIO: empty measurement"
+      Just samples -> pure samples
+  pure (quantile q (concatMap fst results))
 
 -- ---------------------------------------------------------------------------
 -- Benchmark functions
@@ -583,13 +590,13 @@ runCheck cfg sn = do
               existing <- readGoldenSafe (cfgGolden cfg)
               let updated = Map.insert key actual existing
               writeGolden (cfgGolden cfg) updated
-              printf "  %-8d %7s ns  (recorded)\n" len (show actual)
+              printf "  %-8d %7s ns  (recorded)\n" len (showNanos actual)
               pure (len, actual)
             else do
               existing <- readGolden (cfgGolden cfg)
               case Map.lookup key existing of
                 Nothing -> do
-                  printf "  %-8d %7s ns  no golden\n" len (show actual)
+                  printf "  %-8d %7s ns  no golden\n" len (showNanos actual)
                   pure (len, actual)
                 Just expected -> do
                   let ratio = fromIntegral actual / fromIntegral expected :: Double
@@ -599,7 +606,7 @@ runCheck cfg sn = do
                         | ratio > 1 + cfgError cfg = "ERROR"
                         | ratio > 1 + cfgWarn cfg = "WARNING"
                         | otherwise = "OK"
-                  printf "  %-8d %7s ns  (golden %7s ns, %s%d%%) %s\n" len (show actual) (show expected) sign (round change :: Int) status
+                  printf "  %-8d %7s ns  (golden %7s ns, %s%d%%) %s\n" len (showNanos actual) (showNanos expected) sign (round change :: Int) status
                   pure (len, actual)
       )
       lens

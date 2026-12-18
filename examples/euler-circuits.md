@@ -1,7 +1,7 @@
 # Euler solutions as circuits
 
 Historical card. The original `app/Bench.hs` compared plain Euler solutions
-against circuit-ported versions using `ticksN` from `circuits-meter`.
+against circuit-ported versions using repeated timing from `circuits-meter`.
 
 ## Algorithms
 
@@ -15,17 +15,22 @@ against circuit-ported versions using `ticksN` from `circuits-meter`.
   - `euler14Ambient` — read-only array threaded via `ambient`.
   - `euler14AmbientIO` — mutable memo table via `ambient` + `IORef`.
 
-## Old code shape
+## Current code shape
 
 ```haskell
-import Circuit.Meter.Time (ticksN)
+import Circuit.Meter (nShot, timeIO)
 import Control.DeepSeq (NFData, force)
+import Control.Exception (evaluate)
 
 bench :: (NFData b, Show b) => String -> (a -> b) -> a -> IO ()
 bench name f x = do
-  (ns, r) <- ticksN 10 (force . f) x
-  let us = fromIntegral ns / 1000 :: Double
-  putStrLn $ name <> ": " <> show r <> " (" <> show us <> " µs)"
+  result <- nShot 10 (timeIO (evaluate . force . f)) x
+  case result of
+    Nothing -> error "empty measurement"
+    Just (samples, r) -> do
+      let ns = sum samples `div` fromIntegral (length samples)
+          us = fromIntegral ns / 1000 :: Double
+      putStrLn $ name <> ": " <> show r <> " (" <> show us <> " µs)"
 ```
 
 ## Lesson

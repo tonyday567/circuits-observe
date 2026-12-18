@@ -4,10 +4,12 @@
 -- whether that specialization is visible in time and allocation.
 module Main where
 
-import Circuit hiding (eval)
-import Circuit.Meter.Time (Nanos, ticksN)
+import Circuit hiding (before, eval)
+import Circuit.Meter (Bracket (..), Nanos, clock, nShot, timeIO)
 import Circuit.Syntax (eval)
 import Control.DeepSeq (NFData, force)
+import Control.Exception (evaluate)
+import Control.Monad (replicateM_, void)
 import Numeric (showFFloat)
 import Prelude hiding (id, (.))
 
@@ -42,8 +44,11 @@ fmtMs n = showFFloat (Just 3) (fromIntegral n / 1_000_000 :: Double) "ms"
 
 bench :: (NFData b) => String -> (a -> b) -> a -> IO ()
 bench name f x = do
-  (ns, _) <- ticksN 10 (force . f) x
-  putStrLn $ name <> ": " <> fmtMs ns
+  replicateM_ 100 (void (before clock))
+  result <- nShot 10 (timeIO (evaluate . force . f)) x
+  case result of
+    Nothing -> error "ambient-bench: empty measurement"
+    Just (samples, _) -> putStrLn $ name <> ": " <> fmtMs (sum samples `div` fromIntegral (length samples))
 
 -- ---------------------------------------------------------------------------
 -- Main
