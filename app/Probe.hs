@@ -4,13 +4,13 @@
 -- | Active probe: measure circuits constructs against golden baselines.
 module Main where
 
-import Circuit (FreeTrace)
 import Circuit.Category (Category (..), K (..), runK, (.>))
 import Circuit.Hyper (Hyper, HyperA (..), baseHyper, baseK, invoke, lift, liftK, observe, observeK, push, pushK, runHyper)
 import Circuit.Machine (Poles (..), close, fold, moore, scan, unclose)
 import Circuit.Meter (Bracket (..), Nanos (..), clock, nShot, time, timeIO)
 import Circuit.Net (Net, melt)
 import Circuit.Syntax (Syntax (Lift), eval)
+import Circuit.Trace (FreeTrace)
 import Circuit.Traced (trace)
 import Control.Exception (IOException, catch, evaluate, try)
 import Control.Monad (replicateM, replicateM_, void, when)

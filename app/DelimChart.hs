@@ -3,8 +3,9 @@
 -- chart so we can see where the cost actually lives.
 module Main where
 
-import Circuit hiding (eval)
+import Circuit.Category (K (..), runK, (.))
 import Circuit.Meter (Bytes, Nanos, nShot, timeSpaceIO)
+import Circuit.Traced (trace)
 import Control.DeepSeq (force)
 import Control.Exception (evaluate)
 import Control.Monad ((>=>))

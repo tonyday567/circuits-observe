@@ -5,9 +5,9 @@
 -- running a composed circuit over a list with a direct strict fold.
 module Main where
 
-import Circuit hiding (eval)
 import Circuit.Category (Category, id, (.))
-import Circuit.Syntax (eval)
+import Circuit.Syntax (Syntax (Lift), eval)
+import Circuit.Trace (FreeTrace)
 import PerfCircuits.Helpers (benchBoth, report)
 import Prelude hiding (id, (.))
 

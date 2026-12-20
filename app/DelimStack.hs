@@ -7,8 +7,8 @@
 --   cabal run delim-stack -- +RTS -K8k -RTS
 module Main where
 
-import Circuit
 import Circuit.Category (K (..), runK, (.))
+import Circuit.Traced (trace)
 import Control.DeepSeq (force)
 import Control.Exception (SomeException, evaluate, try)
 import Prelude hiding (id, (.))

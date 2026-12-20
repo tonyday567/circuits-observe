@@ -4,8 +4,10 @@
 -- the cost of that knot-tying against a hand-written recursive equivalent.
 module Main where
 
-import Circuit hiding (eval)
-import Circuit.Syntax (eval)
+import Circuit.Category ((.))
+import Circuit.Syntax (Syntax (Lift), eval)
+import Circuit.Trace (FreeTrace)
+import Circuit.Traced (trace)
 import PerfCircuits.Helpers (benchBoth, report)
 import Prelude hiding (id, (.))
 

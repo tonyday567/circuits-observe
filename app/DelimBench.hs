@@ -5,8 +5,8 @@
 -- that against the pure (->) instance.
 module Main where
 
-import Circuit
 import Circuit.Category (K (..), runK)
+import Circuit.Traced (trace)
 import PerfCircuits.Helpers (benchBoth, benchBothIO, report)
 import Prelude
 

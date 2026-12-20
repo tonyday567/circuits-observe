@@ -5,9 +5,11 @@
 -- function, and tying a self-referential loop with 'runHyper'.
 module Main where
 
-import Circuit hiding (eval)
 import Circuit.Category (id, (.))
-import Circuit.Syntax (eval)
+import Circuit.Hyper (Hyper, HyperA (..), encode, lift, observe, runHyper)
+import Circuit.Syntax (Syntax (Lift), eval)
+import Circuit.Trace (FreeTrace)
+import Circuit.Traced (trace)
 import PerfCircuits.Helpers (benchBoth, report)
 import Prelude hiding (id, (.))
 

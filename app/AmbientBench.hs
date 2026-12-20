@@ -4,9 +4,11 @@
 -- whether that specialization is visible in time and allocation.
 module Main where
 
-import Circuit hiding (before, eval)
+import Circuit.Category ((.))
 import Circuit.Meter (Bracket (..), Nanos, clock, nShot, timeIO)
-import Circuit.Syntax (eval)
+import Circuit.Syntax (Syntax (Lift), eval)
+import Circuit.Trace (FreeTrace)
+import Circuit.Traced (Strength (..), trace)
 import Control.DeepSeq (NFData, force)
 import Control.Exception (evaluate)
 import Control.Monad (replicateM_, void)

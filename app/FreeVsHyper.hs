@@ -9,8 +9,10 @@
 -- executing it once.
 module Main where
 
-import Circuit hiding (eval)
-import Circuit.Syntax (eval)
+import Circuit.Category (id, (.))
+import Circuit.Hyper (Hyper, encode, lift, observe)
+import Circuit.Syntax (Free (..), Layer (..), Syntax (Lift), eval)
+import Circuit.Trace (FreeTrace)
 import PerfCircuits.Helpers (benchBoth, report)
 import Prelude hiding (id, (.))
 
