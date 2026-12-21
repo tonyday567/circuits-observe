@@ -52,16 +52,16 @@ import Text.Printf (printf)
 newtype Counts = Counts (Map.Map String Int)
   deriving (Eq, Show)
 
-instance Merge (->) Counts where
+instance Merge (,) (->) Counts where
   merge (Counts a, Counts b) = Counts (Map.unionWith (+) a b)
 
-instance Zero (->) Counts where
+instance Zero (,) (->) Counts where
   zero _ = Counts Map.empty
 
-instance Copy (->) Counts where
+instance Copy (,) (->) Counts where
   copy c = (c, c)
 
-instance Discard (->) Counts where
+instance Discard (,) (->) Counts where
   discard _ = ()
 
 -- ---------------------------------------------------------------------------
@@ -75,7 +75,7 @@ singleton = Lift (\t -> Counts (Map.singleton t 1))
 -- | The signature is
 -- @SigCompose :+: SigPar :+: SigSwap :+: SigCopy :+: SigDiscard :+: SigMerge
 -- :+: SigZero@, so a structural row is an 'Oper' at a fixed injection depth.
-copyRowAt :: (Copy (->) a) => Net (,) (->) a (a, a)
+copyRowAt :: (Copy (,) (->) a) => Net (,) (->) a (a, a)
 copyRowAt = Oper (R (R (R (L SigCopy))))
 
 -- | Parallel composition on 'Net' is the 'SigPar' row; 'Circuits.Tensor.tensor'
@@ -86,7 +86,7 @@ parNet f g = Oper (R (L (SigPar f g)))
 copyRow :: Net (,) (->) Counts (Counts, Counts)
 copyRow = copyRowAt
 
-discardRowAt :: (Discard (->) a) => Net (,) (->) a ()
+discardRowAt :: (Discard (,) (->) a) => Net (,) (->) a ()
 discardRowAt = Oper (R (R (R (R (L SigDiscard)))))
 
 discardRow :: Net (,) (->) Counts ()
